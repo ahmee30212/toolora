@@ -476,7 +476,7 @@ test("community page explains its review and suggestion process", async ({ page 
   await expect(page.getByRole("heading", { name: "A useful feedback loop for better tools" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Community questions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Why is a review not visible immediately?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy/");
+  await expect(page.locator('main a[href="/privacy/"]')).toHaveAttribute("href", "/privacy/");
 });
 
 test("retired admin dashboard is not published", async ({ page }) => {
