@@ -191,7 +191,7 @@ export const toolGuides: Record<string, ToolGuide> = {
   },
   "json-formatter": {
     overview: "JSON is a structured data format used by APIs, configuration files and applications. Formatting makes nested objects easier to read, while validation helps identify syntax errors before data is used.",
-    steps: ["Paste the JSON source into the input area.", "Choose format or minify, then run the operation.", "If validation reports an error, inspect the indicated syntax and correct the source before using the output."],
+    steps: ["Paste the JSON source into the input area.", "Run the formatter to check the JSON syntax and display readable indentation.", "If validation reports an error, inspect the indicated syntax and correct the source before using the output."],
     example: "Format a compact API response so nested properties and arrays are easier to inspect during debugging.",
     tip: "JSON requires double-quoted property names and strings, and it does not allow trailing commas or comments.",
     faqs: [{ question: "Does formatting change the data?", answer: "Formatting changes whitespace and indentation, not the represented JSON values." }, { question: "Why is my JavaScript object rejected?", answer: "JavaScript object literals can contain syntax that JSON does not allow, such as unquoted keys, functions or trailing commas." }]

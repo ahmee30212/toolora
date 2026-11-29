@@ -9,7 +9,7 @@ const categories = [...categoryBlock.matchAll(/slug:\s*"([^"]+)"/g)].map((m) => 
 const tools = [...toolBlock.matchAll(/\{\s*slug:\s*"([^"]+)"/g)].map((m) => m[1]);
 const canonicalOrigin = "https://toolora.gettoolora.workers.dev";
 const routes = [
-  "index.html", "about/index.html", "search/index.html", "privacy/index.html", "terms/index.html", "community/index.html", "services/index.html", "disclosure/index.html", "partners/ezitech/index.html", "404.html",
+  "index.html", "about/index.html", "search/index.html", "privacy/index.html", "terms/index.html", "community/index.html", "services/index.html", "disclosure/index.html", "partners/ezitech/index.html", "guides/jfif-to-jpg/index.html", "404.html",
   ...categories.map((slug) => "categories/" + slug + "/index.html"),
   ...tools.map((slug) => "tools/" + slug + "/index.html")
 ];
@@ -71,7 +71,7 @@ for (const route of routes) {
 }
 const sitemap = read("sitemap.xml");
 const expectedSitemapPaths = [
-  "/", "/about/", "/privacy/", "/terms/", "/community/", "/services/", "/disclosure/", "/partners/ezitech/",
+  "/", "/about/", "/privacy/", "/terms/", "/community/", "/services/", "/disclosure/", "/partners/ezitech/", "/guides/jfif-to-jpg/",
   ...categories.map((slug) => "/categories/" + slug + "/"),
   ...tools.map((slug) => "/tools/" + slug + "/")
 ];
