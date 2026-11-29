@@ -680,17 +680,14 @@ test("percentage calculator handles a zero denominator explicitly", async ({ pag
 
 
 
-test("theme toggle switches modes and persists the visitor preference", async ({ page }) => {
+test("balanced mid-tone theme is fixed and no theme switcher is shown", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("toolora-theme", "light"));
-  await page.reload();
-  await expect(page.getByRole("button", { name: /switch to dark theme/i })).toBeVisible();
-  await page.getByRole("button", { name: /switch to dark theme/i }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: /switch to light theme/i }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".theme-toggle")).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+  await expect.poll(() => page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe("rgb(232, 237, 243)");
+  await expect.poll(() => page.locator(".category-card").first().evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe("rgb(240, 242, 245)");
 });
 
 test("HTML formatter prettifies nested markup as inert text", async ({ page }) => {
