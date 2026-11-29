@@ -471,6 +471,14 @@ test("production canonical metadata, robots and sitemap use the branded hostname
   expect(xml).not.toContain("m-ahmad30212.workers.dev");
 });
 
+test("community page explains its review and suggestion process", async ({ page }) => {
+  await page.goto("/community/");
+  await expect(page.getByRole("heading", { name: "A useful feedback loop for better tools" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Community questions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Why is a review not visible immediately?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy/");
+});
+
 test("retired admin dashboard is not published", async ({ page }) => {
   const response = await page.goto("/admin/");
   expect(response?.status()).toBe(404);
