@@ -49,6 +49,7 @@ if (!sitemap.includes(expectedOrigin + "/about/")) throw new Error("Sitemap is m
 for (const slug of categories) if (!sitemap.includes(expectedOrigin + "/categories/" + slug + "/")) throw new Error("Sitemap is missing category " + slug + ".");
 for (const slug of tools) if (!sitemap.includes(expectedOrigin + "/tools/" + slug + "/")) throw new Error("Sitemap is missing tool " + slug + ".");
 if (!sitemap.includes(expectedOrigin + "/community/")) throw new Error("Sitemap is missing the Community page.");
+if (!sitemap.includes(expectedOrigin + "/guides/jfif-to-jpg/")) throw new Error("Sitemap is missing the JFIF to JPG guide.");
 
 const healthResponse = await check("/api/health");
 const health = await healthResponse.json();
@@ -89,6 +90,7 @@ if (wrongMediaType.status !== 400) throw new Error("Non-JSON review submission w
 const routes = [
   ...categories.map((slug) => "/categories/" + slug + "/"),
   ...tools.map((tool) => "/tools/" + tool + "/"),
+  "/guides/jfif-to-jpg/",
   "/about/", "/search/", "/privacy/", "/terms/", "/community/"
 ];
 let next = 0;
