@@ -16,7 +16,7 @@ async function makeWebm(page: Page, width: number, height: number, durationMs = 
     const finished = new Promise<Blob>((resolve) => {
       recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
     });
-    recorder.start(200);
+    recorder.start();
     let frame = 0;
     const draw = () => {
       context.fillStyle = frame++ % 2 ? "#2563eb" : "#e11d48";
