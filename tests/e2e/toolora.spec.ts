@@ -761,29 +761,23 @@ test("color contrast checker reports WCAG pass and fail thresholds", async ({ pa
 });
 
 
-test("video metadata viewer reads a local browser-generated WebM file", async ({ page }) => {
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 32; canvas.height = 24;
-    const context = canvas.getContext("2d")!;
-    const stream = canvas.captureStream(10);
-    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
-    const chunks: BlobPart[] = [];
-    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
-    const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
-    recorder.start();
-    context.fillStyle = "#336699"; context.fillRect(0, 0, 32, 24);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    recorder.stop();
-    await stopped;
-    stream.getTracks().forEach((track) => track.stop());
-    return Array.from(new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer()));
-  });
+const tinyWebmFixture = Buffer.from("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALpEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggLT7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAgsAAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIj7DMGFTr/RacgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4JCwgSC6gRiagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYxLjcuMTAzc3PWY8CLY8WIj7DMGFTr/RZnyKFFo4dFTkNPREVSRIeUTGF2YzYxLjE5LjEwMSBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjYwMDAwMDAwMAAfQ7Z1QSrngQCjvoEAAIDQAgCdASogABgAAEcIhYWImYSIAgICdaoD+AIIISmecP7/TRL//Eqn8SqfxKp/8Sqf/Rh/DD+GH94Qo62BAGQA8QEABRCsABgMUU+Q25RwQ3sA/vJmr/9cB+cB+cB/Mt9TA/Dw/D4CqACjrIEAyADRAQAFEKwAGAAqV/QMALXMAP7yZq//XAfnAfnAfzLfUwPw8Pw+AqgAo6yBASwA0QEABRCsABgAKlf0DAC1zAD+8mav/1wH5wH5wH8y31MD8PD8PgKoAKOsgQGQANEBAAUQrAAYACpX9AwAtcwA/vJmr/9cB+cB+cB/Mt9TA/Dw/D4CqACjrIEB9ADRAQAFEKwAGAAqV/QMALXMAP7yZq//XAfnAfnAfzLfUwPw8Pw+AqgAHFO7a5G7j7OBALeK94EB8YIBo/CBAw==", "base64");
+
+test("video metadata viewer reads a local WebM file", async ({ page }) => {
   await page.goto("/tools/video-metadata-viewer/");
-  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) });
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: tinyWebmFixture });
   await page.getByRole("button", { name: /run tool/i }).click();
   await expect(page.locator("#tool-output")).toContainText("Dimensions: 32 × 24", { timeout: 15000 });
   await expect(page.locator("#tool-status")).toContainText("read locally");
+});
+
+test("video thumbnail maker exports a frame from a local WebM file", async ({ page }) => {
+  await page.goto("/tools/video-thumbnail-maker/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: tinyWebmFixture });
+  await page.locator("#thumbnail-time").fill("0.2");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("thumbnail created locally", { timeout: 15000 });
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-video-thumbnail.jpg");
 });
 
 test("audio to WAV converts a small local PCM WAV and prepares a download", async ({ page }) => {
