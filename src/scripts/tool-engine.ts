@@ -564,7 +564,6 @@ if (root) {
       const parts: Uint8Array[] = [];
       let totalBytes = 0;
       const addPart = (part: Uint8Array) => { parts.push(part); totalBytes += part.length; };
-      const writeWord = (value: number) => new Uint8Array([value & 255, (value >> 8) & 255]);
       const encodeLzw = (pixels: Uint8Array): Uint8Array => {
         const clearCode = 256;
         const endCode = 257;
@@ -699,7 +698,7 @@ if (root) {
         downloadBlob = blob;
         const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 70) || "toolora-video";
         (download as HTMLButtonElement).dataset.filename = base + ".gif";
-        output.value = "Animated GIF created locally.\\nSource: " + file.name + "\\nDuration: " + (frameCount / fps).toFixed(2) + " seconds\\nFrames: " + Math.min(frameCount, Math.floor(duration * fps)) + " at " + fps + " fps\\nOutput: " + width + " × " + height + " px, 256-color palette\\nFile size: " + blob.size.toLocaleString() + " bytes.";
+        output.value = "Animated GIF created locally.\nSource: " + file.name + "\nDuration: " + (frameCount / fps).toFixed(2) + " seconds\nFrames: " + Math.min(frameCount, Math.floor(duration * fps)) + " at " + fps + " fps\nOutput: " + width + " × " + height + " px, 256-color palette\nFile size: " + blob.size.toLocaleString() + " bytes.";
         meta.textContent = "Animated GIF ready";
         setStatus("GIF created locally. Use Download to save it.");
       } finally {
