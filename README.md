@@ -22,7 +22,8 @@ Toolora is a modern, browser-first collection of **52 free online tools across 1
 - TypeScript 6 for browser-side tool logic and the Cloudflare Worker API
 - Tailwind CSS 4 through the Vite plugin
 - Cloudflare Workers Static Assets and D1 (community backend)
-- PDF.js 6.5.438 for local PDF rendering\n- Mediabunny and its MP3 encoder for local media-to-MP3 conversion
+- PDF.js 6.5.438 for local PDF rendering
+- Mediabunny and its MP3 encoder for local media-to-MP3 conversion
 - jsPDF 4.2.1 for local PDF creation
 - Native browser APIs and Web Crypto
 - Node.js 24 and Playwright browser tests
