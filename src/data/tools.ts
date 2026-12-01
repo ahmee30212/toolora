@@ -65,6 +65,7 @@ export const tools: Tool[] = [
   { slug: "video-trimmer", name: "Video Trimmer", description: "Cut a selected section from your own video and export a browser-recorded WebM clip.", category: "video", icon: "crop", status: "ready" },
   { slug: "video-compressor", name: "Video Compressor", description: "Re-encode a short video at a selected bitrate in your browser to reduce file size.", category: "video", icon: "gauge", status: "ready" },
   { slug: "video-resizer", name: "Video Resizer", description: "Resize a short video to a smaller width while preserving its aspect ratio.", category: "video", icon: "maximize", status: "ready" },
+  { slug: "video-to-gif", name: "Video to GIF Maker", description: "Turn a short section of your own video into an animated GIF in your browser.", category: "video", icon: "file-image", status: "ready" },
   { slug: "video-metadata-viewer", name: "Video Metadata Viewer", description: "Inspect video duration, dimensions, aspect ratio, file type and size locally.", category: "video", icon: "file-text", status: "ready" },
   { slug: "audio-to-wav", name: "Audio to WAV Converter", description: "Convert supported audio files to uncompressed WAV in your browser.", category: "video", icon: "volume-2", status: "ready" },
   { slug: "mp4-to-mp3", name: "MP4 to MP3 Converter", description: "Extract audio from supported MP4, MOV and WebM videos and export MP3 at selectable bitrates.", category: "video", icon: "volume-2", status: "ready" },
