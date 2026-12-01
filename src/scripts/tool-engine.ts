@@ -115,7 +115,7 @@ if (root) {
     extra.prepend(wrap);
   };
 
-  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
+  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","video-to-gif","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
   if (fileOnlyTools.includes(slug)) {
     input.classList.add("hidden");
     document.querySelector("#input-label")?.classList.add("hidden");
@@ -134,11 +134,12 @@ if (root) {
   }
   if (slug === "images-to-pdf") fileField("image/png,image/jpeg", true);
   if (slug === "pdf-to-images") fileField("application/pdf,.pdf");
-  if (["video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer"].includes(slug)) fileField("video/*,.mp4,.m4v,.mov,.webm,.mkv");
+  if (["video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","video-to-gif"].includes(slug)) fileField("video/*,.mp4,.m4v,.mov,.webm,.mkv");
   if (slug === "video-thumbnail-maker") field("thumbnail-time","Frame timestamp (seconds)","1","number");
   if (slug === "video-trimmer") { field("video-start","Start time (seconds)","0","number"); field("video-end","End time (seconds)","0","number"); }
   if (slug === "video-compressor") selectField("video-bitrate","Target video bitrate",[{label:"1 Mbps · Smallest",value:"1000000"},{label:"2 Mbps · Balanced",value:"2000000"},{label:"4 Mbps · High",value:"4000000"},{label:"8 Mbps · Very high",value:"8000000"}]);
   if (slug === "video-resizer") selectField("video-width","Output width",[{label:"1280 px · HD",value:"1280"},{label:"854 px · SD",value:"854"},{label:"640 px · Small",value:"640"}]);
+  if (slug === "video-to-gif") { field("gif-start","Start time (seconds)","0","number"); field("gif-duration","GIF duration (1–10 seconds)","3","number"); selectField("gif-width","GIF width",[{label:"320 px · Smaller file",value:"320"},{label:"480 px · Better detail",value:"480"}]); }
   if (slug === "audio-to-wav" || slug === "audio-trimmer") fileField("audio/*");
   if (slug === "audio-format-converter") {
     fileField("video/*,audio/*,.mp4,.m4v,.mov,.webm,.mkv,.mp3,.m4a,.wav,.aac,.flac,.ogg,.opus");
@@ -538,7 +539,7 @@ if (root) {
         output.value="QR code generated successfully.";meta.textContent="QR code ready";(download as HTMLButtonElement).dataset.filename="toolora-qr.png";setStatus("QR code generated in your browser.");return;
       }
       if (input.value.length > 1000000) throw new Error("Text input is limited to 1,000,000 characters to protect browser memory.");
-      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
+      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","video-to-gif","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
         await runSpecial();
       } else {
         if (!input.value.trim() && !["uuid-generator","lorem-ipsum-generator","age-calculator","bmi-calculator","percentage-calculator","password-generator","robots-txt-generator"].includes(slug)) throw new Error("Please enter some input first.");
@@ -551,6 +552,163 @@ if (root) {
   });
 
   async function runSpecial() {
+    if (slug === "video-to-gif") {
+      const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
+      if (!file) throw new Error("Choose a video file first.");
+      if (!file.type.startsWith("video/") || file.size > 100 * 1024 * 1024) throw new Error("Choose a supported video smaller than 100 MB.");
+      const video = document.createElement("video");
+      const sourceUrl = URL.createObjectURL(file);
+      video.preload = "auto";
+      video.playsInline = true;
+      video.muted = true;
+      const parts: Uint8Array[] = [];
+      let totalBytes = 0;
+      const addPart = (part: Uint8Array) => { parts.push(part); totalBytes += part.length; };
+      const encodeLzw = (pixels: Uint8Array): Uint8Array => {
+        const clearCode = 256;
+        const endCode = 257;
+        let codeSize = 9;
+        let nextCode = 258;
+        const dictionary = new Map<number, number>();
+        const output: number[] = [];
+        let bitBuffer = 0;
+        let bitCount = 0;
+        const writeCode = (code: number) => {
+          bitBuffer |= code << bitCount;
+          bitCount += codeSize;
+          while (bitCount >= 8) {
+            output.push(bitBuffer & 255);
+            bitBuffer >>>= 8;
+            bitCount -= 8;
+          }
+        };
+        writeCode(clearCode);
+        if (pixels.length) {
+          let prefix = pixels[0];
+          for (let i = 1; i < pixels.length; i++) {
+            const symbol = pixels[i];
+            const key = (prefix << 8) | symbol;
+            const existing = dictionary.get(key);
+            if (existing !== undefined) {
+              prefix = existing;
+              continue;
+            }
+            writeCode(prefix);
+            if (nextCode < 4096) {
+              dictionary.set(key, nextCode++);
+              if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+            } else {
+              writeCode(clearCode);
+              dictionary.clear();
+              codeSize = 9;
+              nextCode = 258;
+            }
+            prefix = symbol;
+          }
+          writeCode(prefix);
+        }
+        writeCode(endCode);
+        if (bitCount > 0) output.push(bitBuffer & 255);
+        return Uint8Array.from(output);
+      };
+      try {
+        await new Promise<void>((resolve, reject) => {
+          video.onloadedmetadata = () => resolve();
+          video.onerror = () => reject(new Error("This browser cannot decode the selected video."));
+          const encodedSourceUrl = encodeURI(sourceUrl);
+          const parsedSourceUrl = new URL(encodedSourceUrl);
+          if (parsedSourceUrl.protocol !== "blob:" || parsedSourceUrl.origin !== window.location.origin) {
+            reject(new Error("The selected video source URL is not a trusted local file URL."));
+            return;
+          }
+          video.src = parsedSourceUrl.href;
+        });
+        if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 600) throw new Error("The source video must be 10 minutes or shorter.");
+        if (video.videoWidth < 1 || video.videoHeight < 1 || video.videoWidth * video.videoHeight > 16000000) throw new Error("The source video dimensions exceed the 16-megapixel limit.");
+        const start = Number(get("gif-start"));
+        const duration = Number(get("gif-duration"));
+        const requestedWidth = Number(get("gif-width"));
+        if (!Number.isFinite(start) || start < 0 || start >= video.duration) throw new Error("Enter a start time within the source video.");
+        if (!Number.isFinite(duration) || duration < 1 || duration > 10 || start + duration > video.duration + 0.01) throw new Error("Choose a GIF duration from 1 to 10 seconds that fits inside the source video.");
+        if (![320,480].includes(requestedWidth)) throw new Error("Choose a supported GIF width.");
+        const width = Math.min(video.videoWidth, requestedWidth);
+        const height = Math.max(1, Math.round(video.videoHeight * (width / video.videoWidth)));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Canvas processing is unavailable in this browser.");
+        const palette = new Uint8Array(768);
+        for (let index = 0; index < 256; index++) {
+          palette[index * 3] = Math.round(((index >> 5) & 7) * 255 / 7);
+          palette[index * 3 + 1] = Math.round(((index >> 2) & 7) * 255 / 7);
+          palette[index * 3 + 2] = Math.round((index & 3) * 255 / 3);
+        }
+        const signature = new TextEncoder().encode("GIF89a");
+        addPart(signature);
+        addPart(new Uint8Array([width & 255, (width >> 8) & 255, height & 255, (height >> 8) & 255, 0xf7, 0, 0]));
+        addPart(palette);
+        addPart(new Uint8Array([0x21,0xff,0x0b,0x4e,0x45,0x54,0x53,0x43,0x41,0x50,0x45,0x32,0x2e,0x30,0x03,0x01,0x00,0x00,0x00]));
+        const fps = 8;
+        const frameDelay = Math.max(2, Math.round(100 / fps));
+        const frameCount = Math.max(1, Math.min(80, Math.floor(duration * fps)));
+        await new Promise<void>((resolve, reject) => {
+          const onSeeked = () => { video.removeEventListener("seeked", onSeeked); resolve(); };
+          video.addEventListener("seeked", onSeeked, { once: true });
+          video.currentTime = start;
+          if (Math.abs(video.currentTime - start) < 0.01) { video.removeEventListener("seeked", onSeeked); resolve(); }
+          window.setTimeout(() => reject(new Error("Could not seek to the selected start time.")), 10000);
+        });
+        await video.play();
+        for (let frame = 0; frame < frameCount; frame++) {
+          const targetTime = start + frame / fps;
+          while (video.currentTime < targetTime && !video.ended) await new Promise((resolve) => window.setTimeout(resolve, 10));
+          if (video.ended || video.currentTime > start + duration + 0.05) break;
+          context.drawImage(video, 0, 0, width, height);
+          const rgba = context.getImageData(0, 0, width, height).data;
+          const indexed = new Uint8Array(width * height);
+          for (let pixel = 0, offset = 0; pixel < indexed.length; pixel++, offset += 4) {
+            indexed[pixel] = ((rgba[offset] >> 5) << 5) | ((rgba[offset + 1] >> 5) << 2) | (rgba[offset + 2] >> 6);
+          }
+          const control = new Uint8Array([0x21,0xf9,0x04,0x00,frameDelay & 255,(frameDelay >> 8) & 255,0x00,0x00]);
+          const descriptor = new Uint8Array([0x2c,0x00,0x00,0x00,0x00,width & 255,(width >> 8) & 255,height & 255,(height >> 8) & 255,0x00]);
+          const compressed = encodeLzw(indexed);
+          addPart(control);
+          addPart(descriptor);
+          addPart(new Uint8Array([8]));
+          for (let offset = 0; offset < compressed.length; offset += 255) {
+            const block = compressed.subarray(offset, Math.min(offset + 255, compressed.length));
+            const wrapped = new Uint8Array(block.length + 1);
+            wrapped[0] = block.length;
+            wrapped.set(block, 1);
+            addPart(wrapped);
+          }
+          addPart(new Uint8Array([0]));
+          if (totalBytes > 50 * 1024 * 1024) throw new Error("The GIF would exceed the 50 MB safety limit. Try a shorter clip or smaller width.");
+          setStatus("Encoding GIF frame " + (frame + 1) + " of " + frameCount + " locally…");
+        }
+        video.pause();
+        if (parts.length < 7) throw new Error("No video frames could be captured for the GIF.");
+        addPart(new Uint8Array([0x3b]));
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const part of parts) { bytes.set(part, offset); offset += part.length; }
+        const blob = new Blob([bytes], { type: "image/gif" });
+        if (blob.size < 100) throw new Error("The browser did not produce a valid GIF.");
+        downloadBlob = blob;
+        const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 70) || "toolora-video";
+        (download as HTMLButtonElement).dataset.filename = base + ".gif";
+        output.value = "Animated GIF created locally.\nSource: " + file.name + "\nDuration: " + (frameCount / fps).toFixed(2) + " seconds\nFrames: " + Math.min(frameCount, Math.floor(duration * fps)) + " at " + fps + " fps\nOutput: " + width + " × " + height + " px, 256-color palette\nFile size: " + blob.size.toLocaleString() + " bytes.";
+        meta.textContent = "Animated GIF ready";
+        setStatus("GIF created locally. Use Download to save it.");
+      } finally {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(sourceUrl);
+      }
+      return;
+    }
     if (["video-trimmer","video-compressor","video-resizer"].includes(slug)) {
       const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
       if (!file) throw new Error("Choose a video file first.");
