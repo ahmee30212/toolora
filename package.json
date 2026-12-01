@@ -19,7 +19,9 @@
     "jspdf": "4.2.1",
     "pdfjs-dist": "6.5.438",
     "mediabunny": "1.66.2",
-    "@mediabunny/mp3-encoder": "1.66.2"
+    "@mediabunny/mp3-encoder": "1.66.2",
+    "@mediabunny/aac-encoder": "1.66.2",
+    "@mediabunny/flac-encoder": "1.66.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

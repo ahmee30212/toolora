@@ -65,6 +65,7 @@ export const tools: Tool[] = [
   { slug: "video-metadata-viewer", name: "Video Metadata Viewer", description: "Inspect video duration, dimensions, aspect ratio, file type and size locally.", category: "video", icon: "file-text", status: "ready" },
   { slug: "audio-to-wav", name: "Audio to WAV Converter", description: "Convert supported audio files to uncompressed WAV in your browser.", category: "video", icon: "volume-2", status: "ready" },
   { slug: "mp4-to-mp3", name: "MP4 to MP3 Converter", description: "Extract audio from supported MP4, MOV and WebM videos and export MP3 at selectable bitrates.", category: "video", icon: "volume-2", status: "ready" },
+  { slug: "audio-format-converter", name: "Audio & Video Format Converter", description: "Convert supported local audio or video files to MP3, M4A, WAV, OGG or FLAC with quality options.", category: "video", icon: "volume-2", status: "ready" },
   { slug: "audio-trimmer", name: "Audio Trimmer", description: "Trim a section from a supported audio file and export it as WAV.", category: "video", icon: "crop", status: "ready" },
   { slug: "direct-media-downloader", name: "Direct Media File Downloader", description: "Save a direct public audio or video file URL when the source permits browser access.", category: "video", icon: "download", status: "ready" },
   { slug: "qr-generator", name: "QR Code Generator", description: "Create QR codes from text, links and contact details.", category: "developer", icon: "qr-code", status: "ready" },

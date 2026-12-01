@@ -115,7 +115,7 @@ if (root) {
     extra.prepend(wrap);
   };
 
-  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3"];
+  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
   if (fileOnlyTools.includes(slug)) {
     input.classList.add("hidden");
     document.querySelector("#input-label")?.classList.add("hidden");
@@ -137,6 +137,17 @@ if (root) {
   if (slug === "video-thumbnail-maker" || slug === "video-metadata-viewer") fileField("video/*");
   if (slug === "video-thumbnail-maker") field("thumbnail-time","Frame timestamp (seconds)","1","number");
   if (slug === "audio-to-wav" || slug === "audio-trimmer") fileField("audio/*");
+  if (slug === "audio-format-converter") {
+    fileField("video/*,audio/*,.mp4,.m4v,.mov,.webm,.mkv,.mp3,.m4a,.wav,.aac,.flac,.ogg,.opus");
+    selectField("audio-output-format", "Output format", [
+      { label: "MP3", value: "mp3" }, { label: "M4A (AAC)", value: "m4a" },
+      { label: "WAV (PCM)", value: "wav" }, { label: "OGG (Opus)", value: "ogg" }, { label: "FLAC (lossless)", value: "flac" }
+    ]);
+    selectField("audio-bitrate", "Audio quality (compressed formats)", [
+      { label: "128 kbps · Smaller file", value: "128" }, { label: "192 kbps · Balanced", value: "192" },
+      { label: "256 kbps · High quality", value: "256" }, { label: "320 kbps · Highest bitrate", value: "320" }
+    ]);
+  }
   if (slug === "mp4-to-mp3") {
     fileField("video/mp4,video/quicktime,video/webm,video/x-m4v,audio/*,.mp4,.m4v,.mov,.webm,.mkv,.mp3,.m4a,.wav,.aac,.flac");
     selectField("mp3-bitrate", "MP3 audio quality", [
@@ -524,7 +535,7 @@ if (root) {
         output.value="QR code generated successfully.";meta.textContent="QR code ready";(download as HTMLButtonElement).dataset.filename="toolora-qr.png";setStatus("QR code generated in your browser.");return;
       }
       if (input.value.length > 1000000) throw new Error("Text input is limited to 1,000,000 characters to protect browser memory.");
-      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
+      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
         await runSpecial();
       } else {
         if (!input.value.trim() && !["uuid-generator","lorem-ipsum-generator","age-calculator","bmi-calculator","percentage-calculator","password-generator","robots-txt-generator"].includes(slug)) throw new Error("Please enter some input first.");
@@ -537,6 +548,87 @@ if (root) {
   });
 
   async function runSpecial() {
+    if (slug === "audio-format-converter") {
+      const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
+      if (!file) throw new Error("Choose an audio or video file first.");
+      if (file.size > 100 * 1024 * 1024) throw new Error("Choose a media file smaller than 100 MB to protect browser memory.");
+      const extension = file.name.toLowerCase().split(".").pop() || "";
+      const supportedExtensions = ["mp4","m4v","mov","webm","mkv","mp3","m4a","wav","aac","flac","ogg","opus"];
+      if (!(file.type.startsWith("video/") || file.type.startsWith("audio/") || supportedExtensions.includes(extension))) {
+        throw new Error("Choose a supported MP4, MOV, WebM, MKV, MP3, M4A, WAV, AAC, FLAC or OGG file.");
+      }
+      const formatChoice = get("audio-output-format");
+      const bitrate = Number(get("audio-bitrate"));
+      if (!["mp3","m4a","wav","ogg","flac"].includes(formatChoice)) throw new Error("Choose a supported output format.");
+      if (!Number.isInteger(bitrate) || ![128,192,256,320].includes(bitrate)) throw new Error("Choose a supported audio bitrate.");
+      setStatus("Reading media tracks and preparing the selected encoder. Keep this tab open.");
+      let inputMedia: InstanceType<(typeof import("mediabunny"))["Input"]> | null = null;
+      try {
+        const media = await import("mediabunny");
+        inputMedia = new media.Input({ formats: media.ALL_FORMATS, source: new media.BlobSource(file) });
+        if (!(await inputMedia.canRead())) throw new Error("This media container could not be read by your browser.");
+        const audioTrack = await inputMedia.getPrimaryAudioTrack();
+        if (!audioTrack) throw new Error("This file does not contain an audio track.");
+        if (!(await audioTrack.canDecode())) throw new Error("Your browser cannot decode this file's audio codec. Try a common MP4/AAC, MP3 or WAV file.");
+        const duration = await audioTrack.getDurationFromMetadata();
+        if (duration !== null && duration > 600) throw new Error("Media longer than 10 minutes is not supported in this browser tool.");
+        const exactDuration = duration === null ? await audioTrack.computeDuration() : duration;
+        if (!Number.isFinite(exactDuration) || exactDuration <= 0 || exactDuration > 600) throw new Error("Media must contain between 0 and 10 minutes of audio.");
+
+        let format: InstanceType<typeof media.Mp3OutputFormat> | InstanceType<typeof media.Mp4OutputFormat> | InstanceType<typeof media.WavOutputFormat> | InstanceType<typeof media.OggOutputFormat> | InstanceType<typeof media.FlacOutputFormat>;
+        let codec: "mp3" | "aac" | "pcm-s16" | "opus" | "flac";
+        let mimeType: string;
+        let extensionOut: string;
+        if (formatChoice === "mp3") {
+          const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder");
+          registerMp3Encoder();
+          format = new media.Mp3OutputFormat(); codec = "mp3"; mimeType = "audio/mpeg"; extensionOut = "mp3";
+        } else if (formatChoice === "m4a") {
+          if (!(await media.canEncodeAudio("aac"))) {
+            const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
+            registerAacEncoder();
+          }
+          format = new media.Mp4OutputFormat(); codec = "aac"; mimeType = "audio/mp4"; extensionOut = "m4a";
+        } else if (formatChoice === "wav") {
+          format = new media.WavOutputFormat(); codec = "pcm-s16"; mimeType = "audio/wav"; extensionOut = "wav";
+        } else if (formatChoice === "ogg") {
+          if (!(await media.canEncodeAudio("opus"))) throw new Error("This browser cannot encode OGG/Opus audio. Try MP3, M4A or WAV instead.");
+          format = new media.OggOutputFormat(); codec = "opus"; mimeType = "audio/ogg"; extensionOut = "ogg";
+        } else {
+          if (!(await media.canEncodeAudio("flac"))) {
+            const { registerFlacEncoder } = await import("@mediabunny/flac-encoder");
+            registerFlacEncoder();
+          }
+          format = new media.FlacOutputFormat(); codec = "flac"; mimeType = "audio/flac"; extensionOut = "flac";
+        }
+        const outputMedia = new media.Output({ format, target: new media.BufferTarget() });
+        const audioOptions: { codec: typeof codec; bitrate?: number; sampleFormat?: "s16"; forceTranscode: boolean } = { codec, forceTranscode: true };
+        if (["mp3","m4a","ogg"].includes(formatChoice)) audioOptions.bitrate = bitrate * 1000;
+        if (formatChoice === "wav" || formatChoice === "flac") audioOptions.sampleFormat = "s16";
+        const conversion = await media.Conversion.init({
+          input: inputMedia, output: outputMedia, tracks: "primary",
+          video: { discard: true }, audio: audioOptions
+        });
+        if (!conversion.isValid) throw new Error("This media could not be converted to " + formatChoice.toUpperCase() + " with the codecs available in your browser.");
+        conversion.onProgress = (progress: number) => setStatus("Converting to " + formatChoice.toUpperCase() + "… " + Math.round(progress * 100) + "%");
+        await conversion.execute();
+        const result = outputMedia.target.buffer;
+        if (!(result instanceof ArrayBuffer) || result.byteLength < 64) throw new Error("The selected encoder did not produce a valid output file.");
+        downloadBlob = new Blob([result], { type: mimeType });
+        const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) || "toolora-media";
+        const filename = baseName + "." + extensionOut;
+        output.value = "Conversion completed.\\nSource: " + file.name + "\\nOutput format: " + formatChoice.toUpperCase() + "\\nDuration: " + exactDuration.toFixed(2) + " seconds" + (["mp3","m4a","ogg"].includes(formatChoice) ? "\\nAudio bitrate: " + bitrate + " kbps" : formatChoice === "flac" ? "\\nEncoding: lossless FLAC" : "\\nEncoding: 16-bit PCM") + "\\nOutput size: " + result.byteLength.toLocaleString() + " bytes. The video track was not included.";
+        meta.textContent = formatChoice.toUpperCase() + " ready";
+        (download as HTMLButtonElement).dataset.filename = filename;
+        setStatus(formatChoice.toUpperCase() + " created locally in your browser. Download " + filename + ".");
+      } catch (error) {
+        if (error instanceof Error) throw error;
+        throw new Error("The media could not be converted. Check browser codec support and try another file.");
+      } finally {
+        inputMedia?.dispose();
+      }
+      return;
+    }
     if (slug === "mp4-to-mp3") {
       const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
       if (!file) throw new Error("Choose an MP4, MOV, WebM or supported audio file first.");

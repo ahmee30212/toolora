@@ -9,8 +9,8 @@ const categoryBlock = catalog.match(/export const categories = \[([\s\S]*?)\] as
 const toolBlock = catalog.match(/export const tools: Tool\[\] = \[([\s\S]*?)\n\];/)?.[1] ?? "";
 const categories = [...categoryBlock.matchAll(/slug:\s*"([^"]+)"/g)].map((match) => match[1]);
 const tools = [...toolBlock.matchAll(/\{\s*slug:\s*"([^"]+)"/g)].map((match) => match[1]);
-if (categories.length !== 10 || tools.length !== 52) {
-  throw new Error("Expected 10 categories and 52 tools; found " + categories.length + " categories and " + tools.length + " tools.");
+if (categories.length !== 10 || tools.length !== 53) {
+  throw new Error("Expected 10 categories and 53 tools; found " + categories.length + " categories and " + tools.length + " tools.");
 }
 
 const check = async (path, expectedStatus = 200) => {
