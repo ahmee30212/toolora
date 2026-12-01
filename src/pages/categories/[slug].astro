@@ -82,6 +82,15 @@ const categoryGuides: Record<string, { intro: string; workflow: string[]; tips: 
       { question: "Does a palette guarantee accessible contrast?", answer: "No. Test each foreground and background combination against applicable contrast requirements." }
     ]
   },
+  video: {
+    intro: "Video and audio workflows often begin with checking a file, extracting a useful still frame or preparing a short audio segment. Toolora's browser-based media utilities work with files you select on your device and keep processing local. They do not scrape social-media pages or bypass platform restrictions.",
+    workflow: ["Choose a local video or audio file, or provide a direct public media-file URL for the downloader.", "Select the relevant operation: inspect video metadata, capture a thumbnail, convert supported audio to WAV or trim an audio range.", "Preview or inspect the result and download the generated file. Keep your original media as a source copy."],
+    tips: ["Browser media support depends on the file container and codec; MP4/H.264 and WebM/VP8 or VP9 are commonly supported.", "WAV is uncompressed and can be much larger than MP3 or AAC. Check available storage before converting long recordings.", "Use official platform download/export features for your own social content. A share-page URL is not a direct media-file URL."],
+    faqs: [
+      { question: "Can these tools download videos from TikTok, Instagram, Facebook or YouTube?", answer: "No. Toolora does not scrape social pages, bypass access controls or extract protected streams. Use official download or export options where available." },
+      { question: "Are selected media files uploaded?", answer: "Local metadata, thumbnail and audio operations run in your browser. The direct-media downloader fetches only the URL you provide, subject to the source server's CORS policy." }
+    ]
+  },
   social: {
     intro: "Social content preparation involves more than adding popular tags. Toolora's creator utilities help draft profile bios, captions and hashtag ideas for a topic. Treat generated suggestions as a starting point: adapt the wording to your audience, platform limits and actual post, and avoid tags that misrepresent the content.",
     workflow: ["Describe the post topic and the audience you want to reach.", "Generate a bio, caption or relevant hashtag ideas.", "Edit the result to match the actual content and each platform's rules."],
