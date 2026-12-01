@@ -2,7 +2,7 @@
 
 **Free Online Tools for Everyone.**
 
-Toolora is a modern, browser-first collection of **46 free online tools across 9 categories**. Each category has its own focused tool list, and every tool has a dedicated workspace.
+Toolora is a modern, browser-first collection of **52 free online tools across 10 categories**. Each category has its own focused tool list, and every tool has a dedicated workspace.
 
 **Live website:** https://toolora.gettoolora.workers.dev/
 
@@ -12,7 +12,7 @@ Toolora is a modern, browser-first collection of **46 free online tools across 9
 
 - **Focused UX:** category-first navigation, dedicated tool workspaces, live search and consistent page layouts.
 - **Browser-first privacy:** text, image and PDF processing happens locally in the user's browser; files are not uploaded to a Toolora processing server.
-- **Responsive and accessible:** persistent light/dark themes, semantic controls, keyboard-visible focus, mobile navigation and reduced-motion support.
+- **Responsive and accessible:** a consistent, balanced mid-tone theme, semantic controls, keyboard-visible focus, mobile navigation and reduced-motion support.
 - **Fast by design:** static Astro output, locally bundled PDF libraries, lazy-loaded tool dependencies and enforced JavaScript/CSS size budgets.
 - **Transparent:** read the [Privacy Policy](https://toolora.gettoolora.workers.dev/privacy/) and [Terms of Use](https://toolora.gettoolora.workers.dev/terms/).
 
@@ -22,7 +22,7 @@ Toolora is a modern, browser-first collection of **46 free online tools across 9
 - TypeScript 6 for browser-side tool logic and the Cloudflare Worker API
 - Tailwind CSS 4 through the Vite plugin
 - Cloudflare Workers Static Assets and D1 (community backend)
-- PDF.js 6.5.438 for local PDF rendering
+- PDF.js 6.5.438 for local PDF rendering\n- Mediabunny and its MP3 encoder for local media-to-MP3 conversion
 - jsPDF 4.2.1 for local PDF creation
 - Native browser APIs and Web Crypto
 - Node.js 24 and Playwright browser tests
