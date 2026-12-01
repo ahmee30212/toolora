@@ -115,7 +115,7 @@ if (root) {
     extra.prepend(wrap);
   };
 
-  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images"];
+  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer"];
   if (fileOnlyTools.includes(slug)) {
     input.classList.add("hidden");
     document.querySelector("#input-label")?.classList.add("hidden");
@@ -134,6 +134,11 @@ if (root) {
   }
   if (slug === "images-to-pdf") fileField("image/png,image/jpeg", true);
   if (slug === "pdf-to-images") fileField("application/pdf,.pdf");
+  if (slug === "video-thumbnail-maker" || slug === "video-metadata-viewer") fileField("video/*");
+  if (slug === "video-thumbnail-maker") field("thumbnail-time","Frame timestamp (seconds)","1","number");
+  if (slug === "audio-to-wav" || slug === "audio-trimmer") fileField("audio/*");
+  if (slug === "audio-trimmer") { field("audio-start","Start time (seconds)","0","number"); field("audio-end","End time (seconds)","0","number"); }
+  if (slug === "direct-media-downloader") { document.querySelector("#input-label")!.textContent = "Direct media file URL"; input.placeholder = "https://example.com/video.mp4"; }
   const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] ?? c));
   const words = (s: string) => s.trim() ? s.trim().match(/\S+/gu) ?? [] : [];
   const parseCsv = (source: string): string[][] => {
@@ -509,7 +514,7 @@ if (root) {
         output.value="QR code generated successfully.";meta.textContent="QR code ready";(download as HTMLButtonElement).dataset.filename="toolora-qr.png";setStatus("QR code generated in your browser.");return;
       }
       if (input.value.length > 1000000) throw new Error("Text input is limited to 1,000,000 characters to protect browser memory.");
-      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","typing-speed-test","text-to-speech"].includes(slug)) {
+      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
         await runSpecial();
       } else {
         if (!input.value.trim() && !["uuid-generator","lorem-ipsum-generator","age-calculator","bmi-calculator","percentage-calculator","password-generator","robots-txt-generator"].includes(slug)) throw new Error("Please enter some input first.");
@@ -522,6 +527,131 @@ if (root) {
   });
 
   async function runSpecial() {
+    if (slug === "direct-media-downloader") {
+      let url: URL;
+      try { url = new URL(input.value.trim()); } catch { throw new Error("Enter a valid direct HTTPS media-file URL."); }
+      if (url.protocol !== "https:") throw new Error("Only HTTPS media URLs are supported.");
+      const blockedHosts = ["youtube.com","youtu.be","instagram.com","tiktok.com","facebook.com","fb.watch"];
+      if (blockedHosts.some((host) => url.hostname === host || url.hostname.endsWith("." + host))) {
+        throw new Error("Social-media share links are not direct media files. Use the platform's official download or export option for content you own.");
+      }
+      let response: Response;
+      try { response = await fetch(url.href, { credentials: "omit", mode: "cors", redirect: "follow" }); }
+      catch { throw new Error("The source blocked browser access (CORS) or the link is unavailable. Use a direct file URL from a server that permits cross-origin access."); }
+      if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
+      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (!(type.startsWith("video/") || type.startsWith("audio/") || type === "application/octet-stream")) throw new Error("The URL returned a webpage or unsupported content, not a direct audio/video file.");
+      const declared = Number(response.headers.get("content-length") || 0);
+      if (declared > 100 * 1024 * 1024) throw new Error("The direct media file exceeds the 100 MB browser limit.");
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 100 * 1024 * 1024) throw new Error("The downloaded file is empty or exceeds the 100 MB browser limit.");
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
+      let filename = match?.[1] ? decodeURIComponent(match[1].replace(/^"|"$/g, "")) : decodeURIComponent(url.pathname.split("/").pop() || "media-file");
+      filename = filename.replace(/[\\/<>:"|?*\u0000-\u001f]/g, "_").slice(0, 120) || "media-file";
+      downloadBlob = blob;
+      output.value = "Downloaded " + filename + "\\nType: " + (type || blob.type || "unknown") + "\\nSize: " + blob.size.toLocaleString() + " bytes. Use Download to save the file.";
+      meta.textContent = "Media file ready";
+      (download as HTMLButtonElement).dataset.filename = filename;
+      setStatus("Direct media file retrieved. Use Download to save it.");
+      return;
+    }
+    if (slug === "video-thumbnail-maker" || slug === "video-metadata-viewer") {
+      const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
+      if (!file) throw new Error("Choose a video file first.");
+      if (file.size > 200 * 1024 * 1024) throw new Error("Choose a video smaller than 200 MB.");
+      if (!file.type.startsWith("video/")) throw new Error("Choose a supported video file.");
+      const video = document.createElement("video");
+      const url = URL.createObjectURL(file);
+      video.preload = "metadata";
+      video.muted = true;
+      video.playsInline = true;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          video.onloadedmetadata = () => resolve();
+          video.onerror = () => reject(new Error("This browser cannot read the video's format or codec."));
+          video.src = url;
+        });
+        if (!Number.isFinite(video.duration) || video.duration <= 0 || video.videoWidth < 1 || video.videoHeight < 1) throw new Error("The video has no readable duration or dimensions.");
+        if (video.duration > 3600) throw new Error("Videos longer than 60 minutes are not supported.");
+        if (slug === "video-metadata-viewer") {
+          const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : a;
+          const divisor = gcd(video.videoWidth, video.videoHeight);
+          setResult("File: " + file.name + "\\nType: " + (file.type || "unknown") + "\\nSize: " + file.size.toLocaleString() + " bytes (" + (file.size / 1048576).toFixed(2) + " MB)\\nDuration: " + video.duration.toFixed(2) + " seconds\\nDimensions: " + video.videoWidth + " × " + video.videoHeight + "\\nAspect ratio: " + (video.videoWidth / divisor) + ":" + (video.videoHeight / divisor) + "\\nLast modified: " + new Date(file.lastModified).toLocaleString(), "Video metadata ready");
+          setStatus("Video metadata read locally in your browser.");
+          return;
+        }
+        const timestamp = Number(get("thumbnail-time"));
+        if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > video.duration) throw new Error("Enter a frame timestamp between 0 and " + video.duration.toFixed(2) + " seconds.");
+        await new Promise<void>((resolve, reject) => {
+          video.onseeked = () => resolve();
+          video.onerror = () => reject(new Error("Could not seek to the requested frame."));
+          video.currentTime = timestamp;
+        });
+        const pixels = video.videoWidth * video.videoHeight;
+        if (pixels > 16000000) throw new Error("The video frame exceeds the 16-megapixel thumbnail limit.");
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas is unavailable in this browser.");
+        context.drawImage(video, 0, 0);
+        downloadBlob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not export the thumbnail.")), "image/jpeg", 0.9));
+        output.value = "Thumbnail captured at " + timestamp.toFixed(2) + " seconds.\\nDimensions: " + canvas.width + " × " + canvas.height + "\\nFormat: JPEG. Use Download to save it.";
+        meta.textContent = "Thumbnail ready";
+        (download as HTMLButtonElement).dataset.filename = "toolora-video-thumbnail.jpg";
+        setStatus("Video thumbnail created locally in your browser.");
+        canvas.width = 0; canvas.height = 0;
+      } finally {
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(url);
+      }
+      return;
+    }
+    if (slug === "audio-to-wav" || slug === "audio-trimmer") {
+      const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
+      if (!file) throw new Error("Choose an audio file first.");
+      if (!file.type.startsWith("audio/") || file.size > 100 * 1024 * 1024) throw new Error("Choose a supported audio file smaller than 100 MB.");
+      const audioContext = new AudioContext();
+      let buffer: AudioBuffer;
+      try { buffer = await audioContext.decodeAudioData(await file.arrayBuffer()); }
+      catch { throw new Error("This browser cannot decode the selected audio format."); }
+      finally { await audioContext.close(); }
+      if (!buffer.length || buffer.duration > 600) throw new Error("Audio must be longer than zero and no more than 10 minutes.");
+      const start = slug === "audio-trimmer" ? Number(get("audio-start")) : 0;
+      const requestedEnd = slug === "audio-trimmer" ? Number(get("audio-end")) : buffer.duration;
+      const end = requestedEnd > 0 ? requestedEnd : buffer.duration;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > buffer.duration || end <= start) throw new Error("Choose a valid audio range within 0 and " + buffer.duration.toFixed(2) + " seconds.");
+      const startFrame = Math.floor(start * buffer.sampleRate);
+      const endFrame = Math.min(buffer.length, Math.floor(end * buffer.sampleRate));
+      const frames = endFrame - startFrame;
+      if (frames < 1) throw new Error("The selected audio range is too short.");
+      const channels = Math.min(2, buffer.numberOfChannels);
+      const bytesPerSample = 2;
+      const dataBytes = frames * channels * bytesPerSample;
+      const wav = new ArrayBuffer(44 + dataBytes);
+      const view = new DataView(wav);
+      const write = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+      write(0, "RIFF"); view.setUint32(4, 36 + dataBytes, true); write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); view.setUint16(22, channels, true); view.setUint32(24, buffer.sampleRate, true);
+      view.setUint32(28, buffer.sampleRate * channels * bytesPerSample, true); view.setUint16(32, channels * bytesPerSample, true); view.setUint16(34, 16, true);
+      write(36, "data"); view.setUint32(40, dataBytes, true);
+      let offset = 44;
+      for (let i = 0; i < frames; i++) {
+        for (let channel = 0; channel < channels; channel++) {
+          const sample = Math.max(-1, Math.min(1, buffer.getChannelData(channel)[startFrame + i]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+          offset += 2;
+        }
+      }
+      downloadBlob = new Blob([wav], { type: "audio/wav" });
+      output.value = (slug === "audio-trimmer" ? "Trimmed audio: " + start.toFixed(2) + "–" + end.toFixed(2) + " seconds" : "Audio converted to WAV") + "\\nDuration: " + (frames / buffer.sampleRate).toFixed(2) + " seconds\\nChannels: " + channels + "\\nSample rate: " + buffer.sampleRate + " Hz\\nOutput size: " + (44 + dataBytes).toLocaleString() + " bytes. Use Download to save it.";
+      meta.textContent = "WAV file ready";
+      (download as HTMLButtonElement).dataset.filename = slug === "audio-trimmer" ? "toolora-audio-trim.wav" : "toolora-audio.wav";
+      setStatus("WAV file created locally in your browser.");
+      return;
+    }
     if (slug === "images-to-pdf") {
       const files=Array.from(document.querySelector<HTMLInputElement>("#file-input")?.files??[]);
       if(!files.length) throw new Error("Choose one or more images first.");
