@@ -808,3 +808,44 @@ test("direct media downloader refuses social share URLs instead of scraping them
   await page.getByRole("button", { name: /run tool/i }).click();
   await expect(page.locator("#tool-status")).toContainText("official download or export option");
 });
+
+
+test("direct media downloader saves a public direct file when CORS permits it", async ({ page }) => {
+  await page.route("https://media.example.test/clip.mp4", async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: {
+        "access-control-allow-origin": "*",
+        "content-type": "video/mp4",
+        "content-disposition": 'attachment; filename="clip.mp4"'
+      },
+      body: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112])
+    });
+  });
+  await page.goto("/tools/direct-media-downloader/");
+  await page.locator("#tool-input").fill("https://media.example.test/clip.mp4");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("retrieved");
+  const download = page.waitForEvent("download");
+  await page.locator("#download-result").click();
+  expect((await download).suggestedFilename()).toBe("clip.mp4");
+});
+
+test("audio trimmer exports only the requested sample range as WAV", async ({ page }) => {
+  const sampleRate = 8000;
+  const frames = 8000;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/audio-trimmer/");
+  await page.locator("#file-input").setInputFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav });
+  await page.locator("#audio-start").fill("0.2");
+  await page.locator("#audio-end").fill("0.7");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("WAV file created locally", { timeout: 15000 });
+  await expect(page.locator("#tool-output")).toContainText("0.20–0.70 seconds");
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-audio-trim.wav");
+});
