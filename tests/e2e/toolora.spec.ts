@@ -767,7 +767,7 @@ test("video metadata viewer reads a local WebM file", async ({ page }) => {
   await page.goto("/tools/video-metadata-viewer/");
   await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: tinyWebmFixture });
   await page.getByRole("button", { name: /run tool/i }).click();
-  await expect(page.locator("#tool-output")).toContainText("Dimensions: 32 × 24", { timeout: 15000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Dimensions: 32 × 24/, { timeout: 15000 });
   await expect(page.locator("#tool-status")).toContainText("read locally");
 });
 
@@ -840,6 +840,25 @@ test("audio trimmer exports only the requested sample range as WAV", async ({ pa
   await page.locator("#audio-end").fill("0.7");
   await page.getByRole("button", { name: /run tool/i }).click();
   await expect(page.locator("#tool-status")).toContainText("WAV file created locally", { timeout: 15000 });
-  await expect(page.locator("#tool-output")).toContainText("0.20–0.70 seconds");
+  await expect(page.locator("#tool-output")).toHaveValue(/0.20–0.70 seconds/);
   await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-audio-trim.wav");
+});
+
+
+test("MP4 to MP3 converter encodes a local audio track with selected bitrate", async ({ page }) => {
+  const sampleRate = 44100;
+  const frames = 4410;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/mp4-to-mp3/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.wav", mimeType: "audio/wav", buffer: wav });
+  await page.locator("#mp3-bitrate").selectOption("192");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("MP3 created locally", { timeout: 30000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Audio bitrate: 192 kbps/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "sample.mp3");
 });
