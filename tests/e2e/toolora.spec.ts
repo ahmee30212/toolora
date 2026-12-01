@@ -1004,4 +1004,16 @@ test("video to GIF maker creates a valid animated GIF locally", async ({ page })
   const bytes = Buffer.concat(chunks);
   expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
   expect(bytes[bytes.length - 1]).toBe(0x3b);
+  const decoded = await page.evaluate(async (base64) => {
+    const binary = atob(base64);
+    const data = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([data], { type: "image/gif" }));
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Browser could not decode the generated GIF.")); image.src = url; });
+    const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+    URL.revokeObjectURL(url);
+    return dimensions;
+  }, bytes.toString("base64"));
+  expect(decoded).toEqual({ width: 64, height: 64 });
 });
