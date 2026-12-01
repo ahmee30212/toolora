@@ -9,7 +9,7 @@ const categoryBlock = catalog.match(/export const categories = \[([\s\S]*?)\] as
 const toolBlock = catalog.match(/export const tools: Tool\[\] = \[([\s\S]*?)\n\];/)?.[1] ?? "";
 const categories = [...categoryBlock.matchAll(/slug:\s*"([^"]+)"/g)].map((match) => match[1]);
 const tools = [...toolBlock.matchAll(/\{\s*slug:\s*"([^"]+)"/g)].map((match) => match[1]);
-if (categories.length !== 10 || tools.length !== 53) {
+if (categories.length !== 10 || tools.length !== 57) {
   throw new Error("Expected 10 categories and 57 tools; found " + categories.length + " categories and " + tools.length + " tools.");
 }
 
@@ -114,4 +114,4 @@ const worker = async () => {
 await Promise.all(Array.from({ length: 8 }, worker));
 if (failures.length) throw new Error("Production route smoke failures:\n" + failures.join("\n"));
 
-console.log("Production smoke checks passed: homepage, security headers, D1 health, community API, moderation isolation, robots, sitemap, 9 categories, 46 tool routes and legal/community pages.");
+console.log("Production smoke checks passed: homepage, security headers, D1 health, community API, moderation isolation, robots, sitemap, 10 categories, 57 tool routes and legal/community pages.");
