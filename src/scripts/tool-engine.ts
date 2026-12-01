@@ -644,7 +644,7 @@ if (root) {
         const blob = new Blob(chunks, { type: mimeType });
         if (blob.size < 128) throw new Error("The browser did not produce a valid video export.");
         downloadBlob = blob;
-        const base = file.name.replace(/\\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 70) || "toolora-video";
+        const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 70) || "toolora-video";
         const suffix = slug === "video-trimmer" ? "trimmed" : slug === "video-compressor" ? "compressed" : "resized";
         (download as HTMLButtonElement).dataset.filename = base + "-" + suffix + ".webm";
         output.value = "Video export completed.\\nSource: " + file.name + "\\nDuration: " + (end - start).toFixed(2) + " seconds\\nOutput: " + width + " × " + height + " WebM\\nOutput size: " + blob.size.toLocaleString() + " bytes\\nAudio: " + (audioTracks.length ? "included" : "no audio track") + ".";
