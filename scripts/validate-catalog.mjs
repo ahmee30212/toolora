@@ -31,7 +31,7 @@ const extraNames = new Set(keys(extraBlock));
 const engineCases = new Set([...engineSource.matchAll(/case\s+"([^"]+)"/g)].map((match) => match[1]));
 const specialHandlers = new Set([
   "image-compressor", "image-converter", "image-cropper", "image-resizer",
-  "images-to-pdf", "pdf-to-images", "typing-speed-test", "text-to-speech"
+  "images-to-pdf", "pdf-to-images", "video-thumbnail-maker", "video-metadata-viewer", "audio-to-wav", "audio-trimmer", "direct-media-downloader", "typing-speed-test", "text-to-speech"
 ]);
 for (const tool of tools) {
   if (!categories.has(tool.category)) errors.push(`${tool.slug}: unknown category "${tool.category}"`);
