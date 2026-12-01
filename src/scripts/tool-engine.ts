@@ -618,7 +618,7 @@ if (root) {
       try { buffer = await audioContext.decodeAudioData(await file.arrayBuffer()); }
       catch { throw new Error("This browser cannot decode the selected audio format."); }
       finally { await audioContext.close(); }
-      if (!buffer.length || buffer.duration > 600) throw new Error("Audio must be longer than zero and no more than 10 minutes.");
+      if (!buffer.length || buffer.duration > 300) throw new Error("Audio must be longer than zero and no more than 5 minutes.");
       const start = slug === "audio-trimmer" ? Number(get("audio-start")) : 0;
       const requestedEnd = slug === "audio-trimmer" ? Number(get("audio-end")) : buffer.duration;
       const end = requestedEnd > 0 ? requestedEnd : buffer.duration;
@@ -628,8 +628,10 @@ if (root) {
       const frames = endFrame - startFrame;
       if (frames < 1) throw new Error("The selected audio range is too short.");
       const channels = Math.min(2, buffer.numberOfChannels);
+      const channelData = Array.from({ length: channels }, (_, channel) => buffer.getChannelData(channel));
       const bytesPerSample = 2;
       const dataBytes = frames * channels * bytesPerSample;
+      if (dataBytes > 80 * 1024 * 1024) throw new Error("The WAV output would exceed the 80 MB safety limit. Trim a shorter section.");
       const wav = new ArrayBuffer(44 + dataBytes);
       const view = new DataView(wav);
       const write = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
@@ -640,7 +642,7 @@ if (root) {
       let offset = 44;
       for (let i = 0; i < frames; i++) {
         for (let channel = 0; channel < channels; channel++) {
-          const sample = Math.max(-1, Math.min(1, buffer.getChannelData(channel)[startFrame + i]));
+          const sample = Math.max(-1, Math.min(1, channelData[channel][startFrame + i]));
           view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
           offset += 2;
         }
