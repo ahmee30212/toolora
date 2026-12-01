@@ -896,3 +896,18 @@ test("universal audio converter exports a genuine FLAC file", async ({ page }) =
   await expect(page.locator("#tool-output")).toHaveValue(/Encoding: lossless FLAC/);
   await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "voice.flac");
 });
+
+test("video editing workspaces expose bounded local export controls", async ({ page }) => {
+  await page.goto("/tools/video-trimmer/");
+  await expect(page.locator("#file-input")).toHaveAttribute("accept", /video/);
+  await expect(page.locator("#video-start")).toHaveValue("0");
+  await expect(page.locator("#video-end")).toHaveValue("0");
+
+  await page.goto("/tools/video-compressor/");
+  await expect(page.locator("#video-bitrate")).toBeVisible();
+  await expect(page.locator("#video-bitrate")).toHaveValue("1000000");
+
+  await page.goto("/tools/video-resizer/");
+  await expect(page.locator("#video-width")).toBeVisible();
+  await expect(page.locator("#video-width")).toHaveValue("1280");
+});
