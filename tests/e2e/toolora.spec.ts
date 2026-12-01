@@ -862,3 +862,37 @@ test("MP4 to MP3 converter encodes a local audio track with selected bitrate", a
   await expect(page.locator("#tool-output")).toHaveValue(/Audio bitrate: 192 kbps/);
   await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "sample.mp3");
 });
+
+
+const createConverterTestWav = () => {
+  const sampleRate = 44100;
+  const frames = 4410;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  return wav;
+};
+
+test("universal audio converter exports M4A with selectable AAC bitrate", async ({ page }) => {
+  await page.goto("/tools/audio-format-converter/");
+  await page.locator("#file-input").setInputFiles({ name: "voice.wav", mimeType: "audio/wav", buffer: createConverterTestWav() });
+  await page.locator("#audio-output-format").selectOption("m4a");
+  await page.locator("#audio-bitrate").selectOption("192");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("M4A created locally", { timeout: 30000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Output format: M4A/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "voice.m4a");
+});
+
+test("universal audio converter exports a genuine FLAC file", async ({ page }) => {
+  await page.goto("/tools/audio-format-converter/");
+  await page.locator("#file-input").setInputFiles({ name: "voice.wav", mimeType: "audio/wav", buffer: createConverterTestWav() });
+  await page.locator("#audio-output-format").selectOption("flac");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("FLAC created locally", { timeout: 30000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Encoding: lossless FLAC/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "voice.flac");
+});
