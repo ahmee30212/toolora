@@ -759,3 +759,106 @@ test("color contrast checker reports WCAG pass and fail thresholds", async ({ pa
   await page.getByRole("button", { name: /run tool/i }).click();
   await expect(page.locator("#tool-output")).toHaveValue(/WCAG AA normal text \(4.5:1\): FAIL/);
 });
+
+
+const tinyWebmFixture = Buffer.from("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALpEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggLT7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAgsAAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIj7DMGFTr/RacgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4JCwgSC6gRiagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYxLjcuMTAzc3PWY8CLY8WIj7DMGFTr/RZnyKFFo4dFTkNPREVSRIeUTGF2YzYxLjE5LjEwMSBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjYwMDAwMDAwMAAfQ7Z1QSrngQCjvoEAAIDQAgCdASogABgAAEcIhYWImYSIAgICdaoD+AIIISmecP7/TRL//Eqn8SqfxKp/8Sqf/Rh/DD+GH94Qo62BAGQA8QEABRCsABgMUU+Q25RwQ3sA/vJmr/9cB+cB+cB/Mt9TA/Dw/D4CqACjrIEAyADRAQAFEKwAGAAqV/QMALXMAP7yZq//XAfnAfnAfzLfUwPw8Pw+AqgAo6yBASwA0QEABRCsABgAKlf0DAC1zAD+8mav/1wH5wH5wH8y31MD8PD8PgKoAKOsgQGQANEBAAUQrAAYACpX9AwAtcwA/vJmr/9cB+cB+cB/Mt9TA/Dw/D4CqACjrIEB9ADRAQAFEKwAGAAqV/QMALXMAP7yZq//XAfnAfnAfzLfUwPw8Pw+AqgAHFO7a5G7j7OBALeK94EB8YIBo/CBAw==", "base64");
+
+test("video metadata viewer reads a local WebM file", async ({ page }) => {
+  await page.goto("/tools/video-metadata-viewer/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: tinyWebmFixture });
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-output")).toHaveValue(/Dimensions: 32 × 24/, { timeout: 15000 });
+  await expect(page.locator("#tool-status")).toContainText("read locally");
+});
+
+test("video thumbnail maker exports a frame from a local WebM file", async ({ page }) => {
+  await page.goto("/tools/video-thumbnail-maker/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: tinyWebmFixture });
+  await page.locator("#thumbnail-time").fill("0.2");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("thumbnail created locally", { timeout: 15000 });
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-video-thumbnail.jpg");
+});
+
+test("audio to WAV converts a small local PCM WAV and prepares a download", async ({ page }) => {
+  const sampleRate = 8000;
+  const frames = 800;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/audio-to-wav/");
+  await page.locator("#file-input").setInputFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("WAV file created locally", { timeout: 15000 });
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-audio.wav");
+});
+
+test("direct media downloader refuses social share URLs instead of scraping them", async ({ page }) => {
+  await page.goto("/tools/direct-media-downloader/");
+  await page.locator("#tool-input").fill("https://www.youtube.com/watch?v=example");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("official download or export option");
+});
+
+
+test("direct media downloader saves a public direct file when CORS permits it", async ({ page }) => {
+  await page.route("https://media.example.test/clip.mp4", async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: {
+        "access-control-allow-origin": "*",
+        "content-type": "video/mp4",
+        "content-disposition": 'attachment; filename="clip.mp4"'
+      },
+      body: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112])
+    });
+  });
+  await page.goto("/tools/direct-media-downloader/");
+  await page.locator("#tool-input").fill("https://media.example.test/clip.mp4");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("retrieved");
+  const download = page.waitForEvent("download");
+  await page.locator("#download-result").click();
+  expect((await download).suggestedFilename()).toBe("clip.mp4");
+});
+
+test("audio trimmer exports only the requested sample range as WAV", async ({ page }) => {
+  const sampleRate = 8000;
+  const frames = 8000;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/audio-trimmer/");
+  await page.locator("#file-input").setInputFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav });
+  await page.locator("#audio-start").fill("0.2");
+  await page.locator("#audio-end").fill("0.7");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("WAV file created locally", { timeout: 15000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/0.20–0.70 seconds/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-audio-trim.wav");
+});
+
+
+test("MP4 to MP3 converter encodes a local audio track with selected bitrate", async ({ page }) => {
+  const sampleRate = 44100;
+  const frames = 4410;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/mp4-to-mp3/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.wav", mimeType: "audio/wav", buffer: wav });
+  await page.locator("#mp3-bitrate").selectOption("192");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("MP3 created locally", { timeout: 30000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Audio bitrate: 192 kbps/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "sample.mp3");
+});

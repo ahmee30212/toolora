@@ -16,7 +16,8 @@ export const categories = [
   { slug: "security", name: "Security", description: "Generate strong passwords and check password strength locally in your browser without sending your input to a server.", icon: "shield-check" },
   { slug: "developer", name: "Developer & Data", description: "Format JSON and XML, convert data, encode URLs and work with developer utilities directly in your browser.", icon: "code" },
   { slug: "design", name: "Color & Design", description: "Pick colors and build CSS gradients with simple design tools that help you prepare consistent visual styles.", icon: "palette" },
-  { slug: "social", name: "Social Media", description: "Create profile bios, social captions and topic-based hashtags with free tools for planning social content.", icon: "at-sign" }
+  { slug: "social", name: "Social Media", description: "Create profile bios, social captions and topic-based hashtags with free tools for planning social content.", icon: "at-sign" },
+  { slug: "video", name: "Video & Audio", description: "Work with your own video and audio files using browser-based metadata, thumbnail and audio conversion tools.", icon: "image" }
 ] as const;
 
 export const tools: Tool[] = [
@@ -60,6 +61,12 @@ export const tools: Tool[] = [
   { slug: "bio-generator", name: "Bio Generator", description: "Draft profile bio ideas for social platforms.", category: "social", icon: "user-round", status: "ready" },
   { slug: "caption-generator", name: "Caption Generator", description: "Create caption ideas for social posts.", category: "social", icon: "message-square-text", status: "ready" },
   { slug: "hashtag-generator", name: "Hashtag Generator", description: "Generate relevant hashtag ideas from a topic.", category: "social", icon: "hash", status: "ready" },
+  { slug: "video-thumbnail-maker", name: "Video Thumbnail Maker", description: "Capture a frame from your own video and save it as a JPG thumbnail.", category: "video", icon: "file-image", status: "ready" },
+  { slug: "video-metadata-viewer", name: "Video Metadata Viewer", description: "Inspect video duration, dimensions, aspect ratio, file type and size locally.", category: "video", icon: "file-text", status: "ready" },
+  { slug: "audio-to-wav", name: "Audio to WAV Converter", description: "Convert supported audio files to uncompressed WAV in your browser.", category: "video", icon: "volume-2", status: "ready" },
+  { slug: "mp4-to-mp3", name: "MP4 to MP3 Converter", description: "Extract audio from supported MP4, MOV and WebM videos and export MP3 at selectable bitrates.", category: "video", icon: "volume-2", status: "ready" },
+  { slug: "audio-trimmer", name: "Audio Trimmer", description: "Trim a section from a supported audio file and export it as WAV.", category: "video", icon: "crop", status: "ready" },
+  { slug: "direct-media-downloader", name: "Direct Media File Downloader", description: "Save a direct public audio or video file URL when the source permits browser access.", category: "video", icon: "download", status: "ready" },
   { slug: "qr-generator", name: "QR Code Generator", description: "Create QR codes from text, links and contact details.", category: "developer", icon: "qr-code", status: "ready" },
   { slug: "html-formatter", name: "HTML Formatter", description: "Beautify HTML markup with readable indentation in your browser.", category: "developer", icon: "code-xml", status: "ready" },
   { slug: "css-formatter", name: "CSS Formatter", description: "Format CSS rules and declarations into a readable stylesheet.", category: "developer", icon: "file-code", status: "ready" },
