@@ -911,3 +911,43 @@ test("video editing workspaces expose bounded local export controls", async ({ p
   await expect(page.locator("#video-width")).toBeVisible();
   await expect(page.locator("#video-width")).toHaveValue("1280");
 });
+
+test("video trimmer exports a short generated local WebM clip", async ({ page }) => {
+  await page.goto("/tools/video-trimmer/");
+  const base64 = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable.");
+    const stream = canvas.captureStream(12);
+    const mimeType = ["video/webm;codecs=vp8", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error("WebM recording unavailable in this test browser.");
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    const finished = new Promise<Blob>((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType })); });
+    recorder.start();
+    let frame = 0;
+    const draw = () => {
+      context.fillStyle = frame++ % 2 ? "#2563eb" : "#e11d48";
+      context.fillRect(0, 0, 64, 64);
+    };
+    draw();
+    const interval = window.setInterval(draw, 80);
+    await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    window.clearInterval(interval);
+    recorder.stop();
+    const blob = await finished;
+    stream.getTracks().forEach((track) => track.stop());
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  });
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: Buffer.from(base64, "base64") });
+  await page.locator("#video-end").fill("0.7");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("Video exported locally", { timeout: 20000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/WebM/);
+});
