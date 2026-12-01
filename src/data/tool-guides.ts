@@ -322,6 +322,41 @@ export const toolGuides: Record<string, ToolGuide> = {
     tip: "Robots.txt is not access control and does not keep confidential pages secure. Use authentication and server-side authorization for private content; a disallowed URL may still appear in search results if discovered elsewhere.",
     faqs: [{ question: "Does robots.txt remove a URL from Google?", answer: "No. Blocking crawling does not guarantee deindexing. Use an appropriate noindex mechanism on crawlable pages or Search Console removal tools when applicable." }, { question: "Where should I upload the file?", answer: "Publish it at the origin root, for example https://example.com/robots.txt. Rules generally apply only to the host and protocol where the file is served." }]
   },
+  "video-thumbnail-maker": {
+    overview: "A video thumbnail is a still image captured from a video. It can be used as a preview image, a cover draft or a visual reference. This tool reads a video selected from your device and creates a JPEG frame locally in your browser.",
+    steps: ["Choose a video file that your browser can play.", "Enter the timestamp in seconds for the frame you want to capture.", "Generate the thumbnail, inspect the image and download the JPEG."],
+    example: "Capture a clear frame around 12 seconds into your own tutorial video to use as a draft cover image.",
+    tip: "Choose a frame without motion blur, subtitles covering the subject or important action cut off at the edges. Browser support depends on the video's codec.",
+    faqs: [{ question: "Are my videos uploaded?", answer: "No. The thumbnail is generated from the local file in your browser; Toolora does not upload the video for processing." }, { question: "Why will some videos not open?", answer: "Browsers support specific containers and codecs. Try an MP4 using H.264 video or WebM using VP8/VP9 when a file cannot be decoded." }]
+  },
+  "video-metadata-viewer": {
+    overview: "A video metadata viewer reads basic properties exposed by the browser, including duration, frame dimensions, aspect ratio, file type and file size. It does not inspect private platform metadata or upload the selected file.",
+    steps: ["Choose a video file stored on your device.", "Wait for the browser to read its media metadata.", "Review the duration, dimensions, aspect ratio, format and file size."],
+    example: "Check whether a video is 1920 × 1080 and how long it runs before preparing it for a website or social post.",
+    tip: "The browser may not expose the original camera, location, codec profile or every container field. Use a dedicated media inspector when you need forensic metadata.",
+    faqs: [{ question: "Does this show every codec detail?", answer: "No. It reports reliable basic metadata exposed by the browser, not every stream or container property." }, { question: "Is the video uploaded?", answer: "No. The browser reads metadata from the selected local file." }]
+  },
+  "audio-to-wav": {
+    overview: "WAV is a widely supported audio container commonly used for editing and production. This converter decodes a supported local audio file and writes its samples to a PCM WAV file in your browser.",
+    steps: ["Choose an audio file in a format supported by your browser.", "Run the converter and wait for decoding and WAV encoding to finish.", "Download the WAV file and check that it plays in your preferred audio application."],
+    example: "Convert a short MP3 recording to PCM WAV before importing it into an audio editor that expects an uncompressed source.",
+    tip: "WAV files are usually much larger than compressed audio. Check available device storage before converting long recordings.",
+    faqs: [{ question: "Does WAV conversion improve sound quality?", answer: "No. Converting a lossy source to WAV does not restore detail removed by the original compression." }, { question: "Are files uploaded?", answer: "No. Decoding and WAV encoding run locally in your browser." }]
+  },
+  "audio-trimmer": {
+    overview: "An audio trimmer removes the portions before and after a selected time range. The selected audio is exported as PCM WAV so it can be edited or used in another application.",
+    steps: ["Choose an audio file supported by your browser.", "Enter the start and end time in seconds, within the recording duration.", "Export the selected range as WAV and listen to the downloaded clip."],
+    example: "Extract a 20-second section from a longer voice recording for use in a presentation.",
+    tip: "Leave a small amount of silence around speech when needed. This tool cuts at the selected sample positions and does not add fades.",
+    faqs: [{ question: "Can I trim MP3 files?", answer: "You can select a supported MP3 file, but the trimmed output is PCM WAV rather than MP3." }, { question: "Can I use minutes and seconds?", answer: "Enter the time in seconds, for example 75.5 for one minute and 15.5 seconds." }]
+  },
+  "direct-media-downloader": {
+    overview: "This tool saves a direct, publicly accessible audio or video file URL when the source server allows browser access through CORS. It is designed for direct media-file links, not social-media share pages or protected streams.",
+    steps: ["Copy the direct HTTPS URL of an audio or video file that you own or are authorized to save.", "Paste the URL and start the download. The source must allow cross-origin browser access.", "Save the resulting file and verify that it opens correctly."],
+    example: "Save a public MP4 file hosted on your own website when its server permits cross-origin access.",
+    tip: "A social post URL is not a direct media-file URL. Use each platform's official download or export feature for your own content and respect copyright and platform terms.",
+    faqs: [{ question: "Can this download TikTok, Instagram, Facebook or YouTube posts?", answer: "No. It does not scrape social pages, bypass access controls or extract protected streams. Use official platform download/export options where available." }, { question: "Why does a direct link sometimes fail?", answer: "The server may block cross-origin requests, require authentication, return a webpage instead of media, or exceed the 100 MB browser limit." }]
+  },
   "color-contrast-checker": {
     overview: "A color contrast checker measures the luminance difference between foreground text and its background. The contrast ratio helps designers assess text readability against the Web Content Accessibility Guidelines (WCAG) thresholds.",
     steps: ["Enter a foreground text color as a three- or six-digit HEX value.", "Enter the background color and run the check.", "Review the contrast ratio and the separate WCAG AA and AAA results for normal and large text."],
