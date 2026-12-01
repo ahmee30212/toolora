@@ -329,6 +329,27 @@ export const toolGuides: Record<string, ToolGuide> = {
     tip: "Choose a frame without motion blur, subtitles covering the subject or important action cut off at the edges. Browser support depends on the video's codec.",
     faqs: [{ question: "Are my videos uploaded?", answer: "No. The thumbnail is generated from the local file in your browser; Toolora does not upload the video for processing." }, { question: "Why will some videos not open?", answer: "Browsers support specific containers and codecs. Try an MP4 using H.264 video or WebM using VP8/VP9 when a file cannot be decoded." }]
   },
+  "video-trimmer": {
+    overview: "A video trimmer exports a selected section of a short video. It records the chosen playback range in your browser and saves a WebM file; the browser determines the available encoding quality and codecs.",
+    steps: ["Choose a video file that your browser can play.", "Enter the start and end positions in seconds. Leave the end at zero to use the end of the source video.", "Run the export, keep the tab open while the clip plays through, then download the WebM result."],
+    example: "Cut a short 15-second excerpt from a longer personal recording for a presentation.",
+    tip: "This browser-based export runs in real time and may take as long as the selected clip. It is limited to 100 MB source files and clips up to three minutes.",
+    faqs: [{ question: "Can I export MP4?", answer: "This tool exports WebM using codecs supported by your browser. Convert the result in a desktop editor if you specifically need MP4." }, { question: "Does it upload my video?", answer: "No. The video is decoded and recorded locally in your browser." }]
+  },
+  "video-compressor": {
+    overview: "Video compression re-encodes a video at a selected target bitrate. A lower bitrate can reduce file size, but it may also reduce visual quality; the actual result depends on the source and browser encoder.",
+    steps: ["Choose a video file up to 100 MB and three minutes long.", "Select a target video bitrate. Lower settings generally create smaller files.", "Run the export and compare the resulting WebM file size and visual quality with the original."],
+    example: "Create a smaller WebM copy of a short screen recording for sharing when the original file is too large.",
+    tip: "Compression does not guarantee a smaller file. If the source is already highly compressed, a lower bitrate or different codec may reduce quality without saving much space.",
+    faqs: [{ question: "Will compression always reduce file size?", answer: "No. The output depends on source encoding, duration, motion, and browser encoder settings. Compare the output size before replacing the original." }, { question: "Is the original file changed?", answer: "No. The tool creates a separate WebM export and leaves your source file unchanged." }]
+  },
+  "video-resizer": {
+    overview: "A video resizer scales a short video to a smaller output width while preserving its aspect ratio. It re-encodes the result as WebM in your browser.",
+    steps: ["Choose a video file that your browser can decode.", "Select an output width such as 1280, 854 or 640 pixels.", "Run the export and download the resized WebM file after processing completes."],
+    example: "Resize a wide screen recording to 854 pixels for a lighter preview copy.",
+    tip: "The tool never enlarges a source video. The output height is calculated from the source aspect ratio and rounded to an even number for codec compatibility.",
+    faqs: [{ question: "Can I enter a custom height?", answer: "The output height is calculated automatically to preserve the original aspect ratio." }, { question: "Which format is exported?", answer: "The browser records a WebM file using an available VP8 or VP9 codec." }]
+  },
   "video-metadata-viewer": {
     overview: "A video metadata viewer reads basic properties exposed by the browser, including duration, frame dimensions, aspect ratio, file type and file size. It does not inspect private platform metadata or upload the selected file.",
     steps: ["Choose a video file stored on your device.", "Wait for the browser to read its media metadata.", "Review the duration, dimensions, aspect ratio, format and file size."],
