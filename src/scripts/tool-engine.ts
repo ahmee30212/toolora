@@ -115,7 +115,7 @@ if (root) {
     extra.prepend(wrap);
   };
 
-  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
+  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
   if (fileOnlyTools.includes(slug)) {
     input.classList.add("hidden");
     document.querySelector("#input-label")?.classList.add("hidden");
@@ -134,8 +134,11 @@ if (root) {
   }
   if (slug === "images-to-pdf") fileField("image/png,image/jpeg", true);
   if (slug === "pdf-to-images") fileField("application/pdf,.pdf");
-  if (slug === "video-thumbnail-maker" || slug === "video-metadata-viewer") fileField("video/*");
+  if (["video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer"].includes(slug)) fileField("video/*,.mp4,.m4v,.mov,.webm,.mkv");
   if (slug === "video-thumbnail-maker") field("thumbnail-time","Frame timestamp (seconds)","1","number");
+  if (slug === "video-trimmer") { field("video-start","Start time (seconds)","0","number"); field("video-end","End time (seconds)","0","number"); }
+  if (slug === "video-compressor") selectField("video-bitrate","Target video bitrate",[{label:"1 Mbps · Smallest",value:"1000000"},{label:"2 Mbps · Balanced",value:"2000000"},{label:"4 Mbps · High",value:"4000000"},{label:"8 Mbps · Very high",value:"8000000"}]);
+  if (slug === "video-resizer") selectField("video-width","Output width",[{label:"1280 px · HD",value:"1280"},{label:"854 px · SD",value:"854"},{label:"640 px · Small",value:"640"}]);
   if (slug === "audio-to-wav" || slug === "audio-trimmer") fileField("audio/*");
   if (slug === "audio-format-converter") {
     fileField("video/*,audio/*,.mp4,.m4v,.mov,.webm,.mkv,.mp3,.m4a,.wav,.aac,.flac,.ogg,.opus");
@@ -535,7 +538,7 @@ if (root) {
         output.value="QR code generated successfully.";meta.textContent="QR code ready";(download as HTMLButtonElement).dataset.filename="toolora-qr.png";setStatus("QR code generated in your browser.");return;
       }
       if (input.value.length > 1000000) throw new Error("Text input is limited to 1,000,000 characters to protect browser memory.");
-      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
+      if (["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","video-trimmer","video-compressor","video-resizer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter","direct-media-downloader","typing-speed-test","text-to-speech"].includes(slug)) {
         await runSpecial();
       } else {
         if (!input.value.trim() && !["uuid-generator","lorem-ipsum-generator","age-calculator","bmi-calculator","percentage-calculator","password-generator","robots-txt-generator"].includes(slug)) throw new Error("Please enter some input first.");
@@ -548,6 +551,124 @@ if (root) {
   });
 
   async function runSpecial() {
+    if (["video-trimmer","video-compressor","video-resizer"].includes(slug)) {
+      const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
+      if (!file) throw new Error("Choose a video file first.");
+      if (!file.type.startsWith("video/") || file.size > 100 * 1024 * 1024) throw new Error("Choose a supported video smaller than 100 MB.");
+      const video = document.createElement("video");
+      const sourceUrl = URL.createObjectURL(file);
+      video.preload = "auto";
+      video.playsInline = true;
+      video.muted = false;
+      let sourceStream: MediaStream | null = null;
+      let outputStream: MediaStream | null = null;
+      let recorder: MediaRecorder | null = null;
+      let frameHandle = 0;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          video.onloadedmetadata = () => resolve();
+          video.onerror = () => reject(new Error("This browser cannot decode the selected video."));
+          const encodedSourceUrl = encodeURI(sourceUrl);
+          const parsedSourceUrl = new URL(encodedSourceUrl);
+          if (parsedSourceUrl.protocol !== "blob:" || parsedSourceUrl.origin !== window.location.origin) {
+            reject(new Error("The selected video source URL is not a trusted local file URL."));
+            return;
+          }
+          video.src = parsedSourceUrl.href;
+        });
+        if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 180) throw new Error("Video editing is limited to clips up to 3 minutes.");
+        if (video.videoWidth < 1 || video.videoHeight < 1 || video.videoWidth * video.videoHeight > 16000000) throw new Error("The source video dimensions exceed the 16-megapixel limit.");
+        const start = slug === "video-trimmer" ? Number(get("video-start")) : 0;
+        const requestedEnd = slug === "video-trimmer" ? Number(get("video-end")) : video.duration;
+        const end = requestedEnd > 0 ? requestedEnd : video.duration;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > video.duration || end <= start) throw new Error("Choose a valid time range within the video duration.");
+        if (end - start > 180) throw new Error("The selected clip cannot exceed 3 minutes.");
+        const maxWidth = slug === "video-resizer" ? Number(get("video-width")) : video.videoWidth;
+        if (!Number.isFinite(maxWidth) || maxWidth < 1) throw new Error("Choose a valid output width.");
+        const width = Math.min(video.videoWidth, Math.floor(maxWidth));
+        const height = Math.max(2, Math.round(video.videoHeight * (width / video.videoWidth) / 2) * 2);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas video processing is unavailable in this browser.");
+        const captureVideoStream = (video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
+        if (!captureVideoStream) throw new Error("This browser does not support capturing video playback.");
+        sourceStream = captureVideoStream.call(video);
+        const canvasStream = canvas.captureStream(30);
+        const audioTracks = sourceStream.getAudioTracks();
+        for (const track of audioTracks) canvasStream.addTrack(track);
+        outputStream = canvasStream;
+        const candidates = ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+        const mimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type));
+        if (!mimeType) throw new Error("This browser cannot export WebM video. Try a current Chrome or Edge browser.");
+        const options: MediaRecorderOptions = { mimeType };
+        if (slug === "video-compressor") {
+          const bitrate = Number(get("video-bitrate"));
+          if (![1000000,2000000,4000000,8000000].includes(bitrate)) throw new Error("Choose a supported compression bitrate.");
+          options.videoBitsPerSecond = bitrate;
+        } else if (slug === "video-resizer") {
+          options.videoBitsPerSecond = 2500000;
+        } else {
+          options.videoBitsPerSecond = 5000000;
+        }
+        const chunks: BlobPart[] = [];
+        recorder = new MediaRecorder(outputStream, options);
+        const stopped = new Promise<void>((resolve, reject) => {
+          recorder!.onstop = () => resolve();
+          recorder!.onerror = () => reject(new Error("Video recording failed. Your browser may not support this codec."));
+        });
+        recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+        const drawFrame = () => {
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) context.drawImage(video, 0, 0, width, height);
+          if (!video.paused && !video.ended) frameHandle = requestAnimationFrame(drawFrame);
+        };
+        await new Promise<void>((resolve, reject) => {
+          const onSeeked = () => { video.removeEventListener("seeked", onSeeked); resolve(); };
+          video.addEventListener("seeked", onSeeked, { once: true });
+          video.currentTime = start;
+          if (Math.abs(video.currentTime - start) < 0.01) { video.removeEventListener("seeked", onSeeked); resolve(); }
+          window.setTimeout(() => reject(new Error("Could not seek to the selected start time.")), 10000);
+        });
+        context.drawImage(video, 0, 0, width, height);
+        recorder.start(250);
+        frameHandle = requestAnimationFrame(drawFrame);
+        setStatus("Processing video locally… keep this tab open until export finishes.");
+        await video.play();
+        await new Promise<void>((resolve, reject) => {
+          const checkTime = () => {
+            if (video.currentTime >= end || video.ended) {
+              video.pause();
+              resolve();
+            } else if (video.error) reject(new Error("Video playback failed during export."));
+            else window.setTimeout(checkTime, 50);
+          };
+          checkTime();
+        });
+        if (frameHandle) cancelAnimationFrame(frameHandle);
+        if (recorder.state !== "inactive") recorder.stop();
+        await stopped;
+        const blob = new Blob(chunks, { type: mimeType });
+        if (blob.size < 128) throw new Error("The browser did not produce a valid video export.");
+        downloadBlob = blob;
+        const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 70) || "toolora-video";
+        const suffix = slug === "video-trimmer" ? "trimmed" : slug === "video-compressor" ? "compressed" : "resized";
+        (download as HTMLButtonElement).dataset.filename = base + "-" + suffix + ".webm";
+        output.value = "Video export completed.\\nSource: " + file.name + "\\nDuration: " + (end - start).toFixed(2) + " seconds\\nOutput: " + width + " × " + height + " WebM\\nOutput size: " + blob.size.toLocaleString() + " bytes\\nAudio: " + (audioTracks.length ? "included" : "no audio track") + ".";
+        meta.textContent = "WebM video ready";
+        setStatus("Video exported locally as WebM. Use Download to save it.");
+      } finally {
+        if (frameHandle) cancelAnimationFrame(frameHandle);
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+        sourceStream?.getTracks().forEach((track) => track.stop());
+        outputStream?.getTracks().forEach((track) => track.stop());
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(sourceUrl);
+      }
+      return;
+    }
     if (slug === "audio-format-converter") {
       const file = document.querySelector<HTMLInputElement>("#file-input")?.files?.[0];
       if (!file) throw new Error("Choose an audio or video file first.");
