@@ -115,7 +115,7 @@ if (root) {
     extra.prepend(wrap);
   };
 
-  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter";
+  const fileOnlyTools = ["image-compressor","image-converter","image-cropper","image-resizer","images-to-pdf","pdf-to-images","video-thumbnail-maker","video-metadata-viewer","audio-to-wav","audio-trimmer","mp4-to-mp3","audio-format-converter"];
   if (fileOnlyTools.includes(slug)) {
     input.classList.add("hidden");
     document.querySelector("#input-label")?.classList.add("hidden");
