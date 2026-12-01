@@ -17,7 +17,9 @@
   "dependencies": {
     "astro": "7.4.13",
     "jspdf": "4.2.1",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "mediabunny": "1.66.2",
+    "@mediabunny/mp3-encoder": "1.66.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
