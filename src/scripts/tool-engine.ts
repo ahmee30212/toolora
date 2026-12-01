@@ -586,8 +586,9 @@ if (root) {
         canvas.height = height;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Canvas video processing is unavailable in this browser.");
-        sourceStream = video.captureStream();
-        if (!sourceStream) throw new Error("This browser does not support capturing video playback.");
+        const captureVideoStream = (video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
+        if (!captureVideoStream) throw new Error("This browser does not support capturing video playback.");
+        sourceStream = captureVideoStream.call(video);
         const canvasStream = canvas.captureStream(30);
         const audioTracks = sourceStream.getAudioTracks();
         for (const track of audioTracks) canvasStream.addTrack(track);
