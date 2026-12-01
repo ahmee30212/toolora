@@ -568,7 +568,13 @@ if (root) {
         await new Promise<void>((resolve, reject) => {
           video.onloadedmetadata = () => resolve();
           video.onerror = () => reject(new Error("This browser cannot decode the selected video."));
-          video.src = sourceUrl;
+          const encodedSourceUrl = encodeURI(sourceUrl);
+          const parsedSourceUrl = new URL(encodedSourceUrl);
+          if (parsedSourceUrl.protocol !== "blob:" || parsedSourceUrl.origin !== window.location.origin) {
+            reject(new Error("The selected video source URL is not a trusted local file URL."));
+            return;
+          }
+          video.src = parsedSourceUrl.href;
         });
         if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 180) throw new Error("Video editing is limited to clips up to 3 minutes.");
         if (video.videoWidth < 1 || video.videoHeight < 1 || video.videoWidth * video.videoHeight > 16000000) throw new Error("The source video dimensions exceed the 16-megapixel limit.");
