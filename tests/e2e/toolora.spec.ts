@@ -951,3 +951,57 @@ test("video trimmer exports a short generated local WebM clip", async ({ page })
   await expect(page.locator("#tool-status")).toContainText("Video exported locally", { timeout: 20000 });
   await expect(page.locator("#tool-output")).toHaveValue(/WebM/);
 });
+
+test("video to GIF maker creates a valid animated GIF locally", async ({ page }) => {
+  await page.goto("/tools/video-to-gif/");
+  await expect(page.locator("#gif-start")).toHaveValue("0");
+  await expect(page.locator("#gif-duration")).toHaveValue("3");
+  await expect(page.locator("#gif-width")).toHaveValue("320");
+  const base64 = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable.");
+    const stream = canvas.captureStream(12);
+    const mimeType = ["video/webm;codecs=vp8", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error("WebM recording unavailable in this test browser.");
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    const finished = new Promise<Blob>((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType })); });
+    recorder.start();
+    let frame = 0;
+    const draw = () => {
+      context.fillStyle = frame++ % 2 ? "#16a34a" : "#f59e0b";
+      context.fillRect(0, 0, 64, 64);
+    };
+    draw();
+    const interval = window.setInterval(draw, 80);
+    await new Promise((resolve) => window.setTimeout(resolve, 1400));
+    window.clearInterval(interval);
+    recorder.stop();
+    const blob = await finished;
+    stream.getTracks().forEach((track) => track.stop());
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  });
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: Buffer.from(base64, "base64") });
+  await page.locator("#gif-duration").fill("1");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("GIF created locally", { timeout: 20000 });
+  await expect(page.locator("#tool-output")).toHaveValue(/Animated GIF/);
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "sample.gif");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#download-result").click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  if (!stream) throw new Error("GIF download stream unavailable.");
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const bytes = Buffer.concat(chunks);
+  expect(bytes.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+  expect(bytes[bytes.length - 1]).toBe(0x3b);
+});
