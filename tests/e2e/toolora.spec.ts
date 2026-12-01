@@ -759,3 +759,52 @@ test("color contrast checker reports WCAG pass and fail thresholds", async ({ pa
   await page.getByRole("button", { name: /run tool/i }).click();
   await expect(page.locator("#tool-output")).toHaveValue(/WCAG AA normal text \(4.5:1\): FAIL/);
 });
+
+
+test("video metadata viewer reads a local browser-generated WebM file", async ({ page }) => {
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 32; canvas.height = 24;
+    const context = canvas.getContext("2d")!;
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const chunks: BlobPart[] = [];
+    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+    recorder.start();
+    context.fillStyle = "#336699"; context.fillRect(0, 0, 32, 24);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach((track) => track.stop());
+    return Array.from(new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer()));
+  });
+  await page.goto("/tools/video-metadata-viewer/");
+  await page.locator("#file-input").setInputFiles({ name: "sample.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) });
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-output")).toContainText("Dimensions: 32 × 24", { timeout: 15000 });
+  await expect(page.locator("#tool-status")).toContainText("read locally");
+});
+
+test("audio to WAV converts a small local PCM WAV and prepares a download", async ({ page }) => {
+  const sampleRate = 8000;
+  const frames = 800;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + frames * 2, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 12000), 44 + i * 2);
+  await page.goto("/tools/audio-to-wav/");
+  await page.locator("#file-input").setInputFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("WAV file created locally", { timeout: 15000 });
+  await expect(page.locator("#download-result")).toHaveAttribute("data-filename", "toolora-audio.wav");
+});
+
+test("direct media downloader refuses social share URLs instead of scraping them", async ({ page }) => {
+  await page.goto("/tools/direct-media-downloader/");
+  await page.locator("#tool-input").fill("https://www.youtube.com/watch?v=example");
+  await page.getByRole("button", { name: /run tool/i }).click();
+  await expect(page.locator("#tool-status")).toContainText("official download or export option");
+});
