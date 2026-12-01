@@ -343,6 +343,13 @@ export const toolGuides: Record<string, ToolGuide> = {
     tip: "Compression does not guarantee a smaller file. If the source is already highly compressed, a lower bitrate or different codec may reduce quality without saving much space.",
     faqs: [{ question: "Will compression always reduce file size?", answer: "No. The output depends on source encoding, duration, motion, and browser encoder settings. Compare the output size before replacing the original." }, { question: "Is the original file changed?", answer: "No. The tool creates a separate WebM export and leaves your source file unchanged." }]
   },
+  "video-to-gif": {
+    overview: "Turn a short section of a video you own into an animated GIF. Frames are sampled and encoded locally in your browser with a compact 256-color palette.",
+    steps: ["Choose a video file that your browser can play.", "Set the start time and a duration from 1 to 10 seconds, then choose a 320- or 480-pixel output width.", "Create the GIF and download it after the frames have been encoded in your browser."],
+    example: "Create a short looping GIF from a moment in a personal recording or screen capture.",
+    tip: "The tool exports up to 80 frames at 8 fps, limits source files to 100 MB and 10 minutes, and caps the GIF at 50 MB. GIF uses a 256-color palette, so gradients and photographic detail may look different from the source video.",
+    faqs: [{ question: "Is my video uploaded?", answer: "No. The video is decoded and GIF frames are encoded locally in your browser." }, { question: "Can I make a longer GIF?", answer: "This browser tool supports clips up to 10 seconds to limit memory use and keep exports manageable." }]
+  },
   "video-resizer": {
     overview: "A video resizer scales a short video to a smaller output width while preserving its aspect ratio. It re-encodes the result as WebM in your browser.",
     steps: ["Choose a video file that your browser can decode.", "Select an output width such as 1280, 854 or 640 pixels.", "Run the export and download the resized WebM file after processing completes."],
