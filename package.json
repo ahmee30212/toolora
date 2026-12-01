@@ -18,8 +18,8 @@
     "astro": "7.4.13",
     "jspdf": "4.2.1",
     "pdfjs-dist": "6.5.438",
-    "mediabunny": "1.66.2",
-    "@mediabunny/mp3-encoder": "1.66.2"
+    "mediabunny": "1.66.5",
+    "@mediabunny/mp3-encoder": "1.66.5"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
@@ -27,6 +27,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "@playwright/test": "1.65.1",
-    "@types/node": "26.6.6"
+    "@types/node": "26.6.11"
   }
 }
