@@ -1,6 +1,7 @@
 name = "toolora"
 main = "./src/worker.ts"
 compatibility_date = "2026-11-24"
+previews = {}
 
 [assets]
 directory = "./dist"
@@ -14,6 +15,3 @@ binding = "DB"
 database_name = "toolora-community-db"
 database_id = "d4722d7f-f490-4c1f-84a5-c0263564fd4e"
 
-[[previews.d1_databases]]
-binding = "DB"
-database_id = "d4722d7f-f490-4c1f-84a5-c0263564fd4e"
