@@ -8,6 +8,7 @@
   <url><loc>https://toolora.gettoolora.workers.dev/services/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/disclosure/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/partners/ezitech/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/guides/jfif-to-jpg/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/categories/image/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/categories/pdf/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/categories/text/</loc></url>
@@ -17,6 +18,7 @@
   <url><loc>https://toolora.gettoolora.workers.dev/categories/developer/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/categories/design/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/categories/social/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/categories/video/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/image-compressor/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/image-converter/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/image-cropper/</loc></url>
@@ -57,6 +59,17 @@
   <url><loc>https://toolora.gettoolora.workers.dev/tools/bio-generator/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/caption-generator/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/hashtag-generator/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-thumbnail-maker/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-trimmer/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-compressor/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-resizer/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-to-gif/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/video-metadata-viewer/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/audio-to-wav/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/mp4-to-mp3/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/audio-format-converter/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/audio-trimmer/</loc></url>
+  <url><loc>https://toolora.gettoolora.workers.dev/tools/direct-media-downloader/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/qr-generator/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/html-formatter/</loc></url>
   <url><loc>https://toolora.gettoolora.workers.dev/tools/css-formatter/</loc></url>
