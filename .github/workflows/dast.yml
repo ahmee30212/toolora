@@ -5,6 +5,8 @@ on:
     workflows: ["Toolora CI"]
     types: [completed]
     branches: [main]
+  push:
+    branches: [main]
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
@@ -27,9 +29,12 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
-      - name: Allow the production edge deployment to settle
+      - name: Allow the production edge deployment to settle after CI
         if: github.event_name == 'workflow_run'
         run: sleep 60
+      - name: Allow the production edge deployment to settle after a main push
+        if: github.event_name == 'push'
+        run: sleep 180
       - name: Verify production deployment, API and every route
         env:
           TOOLORA_BASE_URL: https://toolora.gettoolora.workers.dev
