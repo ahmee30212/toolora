@@ -1,6 +1,7 @@
 name = "toolora"
 main = "./src/worker.ts"
 compatibility_date = "2026-11-24"
+# Preview Workers deliberately have no D1 binding; production retains the DB binding below.
 previews = {}
 
 [assets]
