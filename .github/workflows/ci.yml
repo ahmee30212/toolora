@@ -25,6 +25,12 @@ jobs:
           node-version: 24
       - name: Generate reproducible dependency lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Upload generated package lock for Wrangler pin
+        uses: actions/upload-artifact@v6
+        with:
+          name: toolora-generated-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Dependency security report
         run: |
           npm audit --json > npm-audit.json || true
