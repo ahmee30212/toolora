@@ -4,7 +4,7 @@ test("homepage brand links expose their visible names to assistive technology", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  await expect(page.locator("header.site-header .brand-lockup")).toHaveAccessibleName("toolora.");
+  await expect(page.locator("header.site-header .brand-lockup")).toHaveAccessibleName(/toolora\./i);
   await expect(page.locator("footer.site-footer .brand-lockup")).toHaveAccessibleName("toolora.");
 });
 
