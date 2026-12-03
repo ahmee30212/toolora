@@ -775,3 +775,8 @@ html[data-theme] textarea:focus-visible,
 html[data-theme] select:focus-visible {
   outline-color: var(--accent);
 }
+
+
+/* Accessibility refinements from the December 2026 Lighthouse review. */
+.stat-item small{color:#66758b}
+.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding-block:6px}
