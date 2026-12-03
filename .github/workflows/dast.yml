@@ -27,7 +27,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
-      - name: Allow the production edge deployment to settle
+      - name: Allow the production edge deployment to settle after CI
         if: github.event_name == 'workflow_run'
         run: sleep 60
       - name: Verify production deployment, API and every route
