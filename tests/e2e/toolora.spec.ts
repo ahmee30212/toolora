@@ -1017,3 +1017,11 @@ test("video to GIF maker creates a valid animated GIF locally", async ({ page })
   }, bytes.toString("base64"));
   expect(decoded).toEqual({ width: 64, height: 64 });
 });
+
+test("homepage avoids referral marketing copy while dedicated disclosure remains transparent", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("body")).not.toContainText(/may earn a commission/i);
+  await page.goto("/disclosure/");
+  await expect(page.getByRole("heading", { name: /affiliate & advertising disclosure/i })).toBeVisible();
+  await expect(page.locator("body")).toContainText("commercial referral relationship");
+});
