@@ -71,7 +71,7 @@ for (const route of routes) {
 }
 const sitemap = read("sitemap.xml");
 const expectedSitemapPaths = [
-  "/", "/about/", "/privacy/", "/terms/", "/community/", "/services/", "/disclosure/", "/partners/ezitech/", "/guides/jfif-to-jpg/",
+  "/", "/about/", "/privacy/", "/terms/", "/community/", "/services/", "/disclosure/", "/partners/ezitech/", "/guides/jfif-to-jpg/", "/social-media-downloader/",
   ...categories.map((slug) => "/categories/" + slug + "/"),
   ...tools.map((slug) => "/tools/" + slug + "/")
 ];
