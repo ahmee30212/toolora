@@ -34,7 +34,7 @@ const seoDescription = tool.slug === "json-formatter" ? "Format and validate JSO
           <section class="workspace-pane workspace-input-pane" aria-labelledby="input-panel-title">
             <div class="workspace-pane-title"><div><span class="workspace-step">01 · INPUT</span><h3 id="input-panel-title">Your content</h3></div><span class="workspace-pane-hint">Add your input below</span></div>
             <label class="block text-sm font-bold mb-2" for="tool-input" id="input-label">Input</label>
-            <textarea id="tool-input" rows="9" class="tool-textarea w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50" placeholder="Enter or paste your content here..."></textarea>
+            <textarea id="tool-input" rows="9" class="tool-textarea w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50" placeholder="Enter or paste your content here...">{tool.slug === "direct-media-downloader" ? Astro.url.searchParams.get("url") ?? "" : ""}</textarea>
             <div id="extra-fields" class="grid sm:grid-cols-2 gap-4 mt-4"></div>
             <div class="workspace-actions">
               <button class="btn-primary" id="run-tool" type="button"><Icon name="play" size={15}/> Run tool</button>
