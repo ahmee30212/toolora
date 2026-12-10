@@ -1,0 +1,134 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import Icon from "../components/Icon.astro";
+
+const platforms = [
+  { name: "TikTok", mark: "♪", tone: "dark", description: "Find official options for saving your own videos and managing exported content.", url: "https://www.tiktok.com/" },
+  { name: "Instagram", mark: "◎", tone: "pink", description: "Use Instagram's built-in save, archive and account information export features.", url: "https://www.instagram.com/" },
+  { name: "Facebook", mark: "f", tone: "blue", description: "Manage your own videos and request a copy of your information through Facebook settings.", url: "https://www.facebook.com/" },
+  { name: "YouTube", mark: "▶", tone: "red", description: "Use YouTube's official offline and creator download options where available.", url: "https://www.youtube.com/" },
+  { name: "X", mark: "𝕏", tone: "dark", description: "Review the post owner's permissions and X's available account-data tools.", url: "https://x.com/" },
+  { name: "Pinterest", mark: "P", tone: "red", description: "Save Pins inside Pinterest or download content when the creator and feature allow it.", url: "https://www.pinterest.com/" },
+  { name: "Reddit", mark: "r/", tone: "orange", description: "Use Reddit's own save and sharing features; respect creator rights and community rules.", url: "https://www.reddit.com/" },
+  { name: "Snapchat", mark: "👻", tone: "yellow", description: "Use Memories and Snapchat's official export tools for your own content.", url: "https://www.snapchat.com/" },
+  { name: "LinkedIn", mark: "in", tone: "blue", description: "Use LinkedIn's built-in save and account-data options for content you are allowed to keep.", url: "https://www.linkedin.com/" }
+];
+---
+<SiteLayout title="Social Media Video Hub — Toolora" description="Explore popular social platforms and responsible ways to save or manage your own videos. Use Toolora's free browser-based video and audio utilities for files you have permission to use." breadcrumbs={[{ name: "Home", href: "/" }, { name: "Social Media Video Hub", href: "/social-media-downloader/" }]}>
+  <SiteHeader backHref="/" backLabel="Toolora home" />
+  <main id="main-content" class="media-hub">
+    <section class="hub-hero">
+      <div class="hub-glow hub-glow-a"></div><div class="hub-glow hub-glow-b"></div>
+      <div class="container hub-hero-inner">
+        <span class="hub-kicker"><span class="hub-pulse"></span> TOOLORA MEDIA HUB</span>
+        <h1>Social videos.<br/><span>One simple workspace.</span></h1>
+        <p>Explore the platforms you use every day, manage your own media responsibly, and bring permitted video or audio files into Toolora's free editing utilities.</p>
+        <div class="hub-hero-actions"><a class="hub-primary" href="#platforms">Explore platforms <Icon name="arrow-down" size={16}/></a><a class="hub-secondary" href="/categories/video/">Open video & audio tools <Icon name="arrow-up-right" size={16}/></a></div>
+        <div class="hub-trust"><span><Icon name="shield-check" size={15}/> Respect creator rights</span><span><Icon name="lock" size={15}/> No login collection</span><span><Icon name="sparkles" size={15}/> Free media utilities</span></div>
+      </div>
+      <div class="hub-marquee" aria-hidden="true"><div>DISCOVER <i>✳</i> SAVE YOUR OWN MEDIA <i>✳</i> EDIT LOCALLY <i>✳</i> CREATE MORE <i>✳</i> DISCOVER <i>✳</i> SAVE YOUR OWN MEDIA <i>✳</i> EDIT LOCALLY <i>✳</i></div></div>
+    </section>
+    <section class="hub-platforms" id="platforms">
+      <div class="container">
+        <div class="hub-section-head"><div><span class="hub-overline">PLATFORM DIRECTORY</span><h2>Your platforms, <em>all together.</em></h2><p>Choose a platform to open its official website and review the options it provides.</p></div><label class="hub-search"><Icon name="search" size={17}/><input id="platform-search" type="search" placeholder="Find a platform..." aria-label="Find a platform"/></label></div>
+        <div class="hub-grid" id="platform-grid">
+          {platforms.map((platform) => <article class="hub-platform-card" data-platform={platform.name.toLowerCase()}>
+            <div class="hub-card-top"><span class={"hub-brand hub-brand-" + platform.tone}>{platform.mark}</span><span class="hub-card-arrow"><Icon name="arrow-up-right" size={17}/></span></div>
+            <h3>{platform.name}</h3><p>{platform.description}</p>
+            <a href={platform.url} target="_blank" rel="noopener noreferrer">Visit official platform <Icon name="external-link" size={14}/></a>
+          </article>)}
+        </div>
+        <p id="platform-empty" class="hub-empty" hidden>No platform matches that search. Try another name.</p>
+      </div>
+    </section>
+    <section class="hub-workspace">
+      <div class="container">
+        <div class="hub-workspace-panel">
+          <div class="hub-workspace-copy"><span class="hub-overline">AFTER YOU HAVE YOUR FILE</span><h2>Make your media <em>work harder.</em></h2><p>Already have a video or audio file that you own or have permission to use? Continue in Toolora's browser-based workspace.</p><a class="hub-primary" href="/categories/video/">Explore video & audio tools <Icon name="arrow-up-right" size={16}/></a></div>
+          <div class="hub-tool-links">
+            <a href="/tools/video-thumbnail-maker/"><span><Icon name="image" size={19}/></span><div><b>Video thumbnail maker</b><small>Capture a frame as an image</small></div><Icon name="arrow-up-right" size={16}/></a>
+            <a href="/tools/video-trimmer/"><span><Icon name="scissors" size={19}/></span><div><b>Video trimmer</b><small>Cut a clip from your own file</small></div><Icon name="arrow-up-right" size={16}/></a>
+            <a href="/tools/mp4-to-mp3/"><span><Icon name="audio-lines" size={19}/></span><div><b>MP4 to MP3</b><small>Extract audio from supported files</small></div><Icon name="arrow-up-right" size={16}/></a>
+            <a href="/tools/video-metadata-viewer/"><span><Icon name="file-search" size={19}/></span><div><b>Video metadata viewer</b><small>Inspect size, duration and dimensions</small></div><Icon name="arrow-up-right" size={16}/></a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="hub-note"><div class="container"><div><Icon name="scale" size={21}/><h2>Built around responsible use.</h2></div><p>This page is a platform directory, not a promise that every social-media link can be downloaded. Toolora does not bypass logins, private-account settings, DRM, paywalls or platform access controls. Only save or edit content you created, own, or have permission to use. Platform features and terms can change; check the relevant platform's current rules.</p></div></section>
+  </main>
+  <SiteFooter />
+  <style>
+    .media-hub{--hub-ink:#111b2e;--hub-muted:#69778e;color:var(--hub-ink);overflow:hidden}
+    .hub-hero{position:relative;isolation:isolate;overflow:hidden;padding:92px 0 0;background:radial-gradient(ellipse at 78% 30%,#dce7ff 0,transparent 38%),linear-gradient(135deg,#101a30,#182b4c 58%,#1e3d69);color:white}
+    .hub-hero-inner{position:relative;z-index:2;padding-bottom:82px}
+    .hub-glow{position:absolute;z-index:-1;border:1px solid #a8c4ff24;border-radius:50%;animation:hub-float 12s ease-in-out infinite}
+    .hub-glow-a{width:520px;height:520px;right:-100px;top:-220px;box-shadow:0 0 100px #6895ff18}
+    .hub-glow-b{width:330px;height:330px;right:100px;top:20px;animation-delay:-5s}
+    .hub-kicker,.hub-overline{font-size:10px;font-weight:900;letter-spacing:.18em;color:#7fa8ff}
+    .hub-kicker{display:inline-flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid #ffffff24;border-radius:99px;background:#ffffff0b}
+    .hub-pulse{width:7px;height:7px;border-radius:50%;background:#67e8b5;box-shadow:0 0 0 5px #67e8b522}
+    .hub-hero h1{font-size:clamp(45px,7vw,78px);line-height:1.02;letter-spacing:-.07em;font-weight:850;margin:27px 0 17px;max-width:850px}
+    .hub-hero h1 span{background:linear-gradient(90deg,#9dbaff,#c7a9ff);background-clip:text;color:transparent}
+    .hub-hero p{max-width:630px;color:#c3cee1;font-size:15px;line-height:1.9}
+    .hub-hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:27px}
+    .hub-primary,.hub-secondary{display:inline-flex;align-items:center;gap:9px;border-radius:12px;padding:13px 17px;font-size:12px;font-weight:800;transition:transform .2s,box-shadow .2s}
+    .hub-primary{background:linear-gradient(110deg,#477cf4,#8065e9);color:white;box-shadow:0 10px 28px #477cf440}
+    .hub-secondary{border:1px solid #ffffff32;color:#e8efff;background:#ffffff0b}
+    .hub-primary:hover,.hub-secondary:hover{transform:translateY(-3px)}
+    .hub-trust{display:flex;flex-wrap:wrap;gap:22px;margin-top:32px;color:#b9c8df;font-size:11px;font-weight:700}
+    .hub-trust span{display:flex;align-items:center;gap:7px}.hub-trust svg{color:#7ce0bc}
+    .hub-marquee{overflow:hidden;border-top:1px solid #ffffff1c;background:#ffffff08;padding:15px 0;white-space:nowrap}
+    .hub-marquee div{width:max-content;animation:hub-scroll 32s linear infinite;font-size:10px;font-weight:900;letter-spacing:.2em;color:#aabbd6}
+    .hub-marquee i{font-style:normal;color:#8caeff;padding:0 25px}
+    .hub-platforms{padding:78px 0 86px;background:linear-gradient(180deg,#f6f8fd,#fff)}
+    .hub-section-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:29px}
+    .hub-section-head h2,.hub-workspace h2{font-size:clamp(28px,4vw,43px);letter-spacing:-.06em;line-height:1.1;font-weight:850;margin:11px 0}
+    .hub-section-head h2 em,.hub-workspace h2 em{font-style:normal;color:#5579e8}
+    .hub-section-head p,.hub-workspace-copy p{color:var(--hub-muted);font-size:13px;line-height:1.8;margin:0}
+    .hub-search{display:flex;align-items:center;gap:9px;width:min(270px,100%);padding:12px 14px;border:1px solid #e3e9f3;border-radius:12px;background:white;color:#8794a9}
+    .hub-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:12px;color:#152033}
+    .hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .hub-platform-card{position:relative;min-height:205px;padding:20px;border:1px solid #e7ecf4;border-radius:17px;background:#fff;box-shadow:0 8px 24px #1b31500a;transition:transform .25s,border-color .25s,box-shadow .25s;animation:hub-rise .55s both}
+    .hub-platform-card:hover{transform:translateY(-5px);border-color:#cbd8f8;box-shadow:0 18px 36px #1b315014}
+    .hub-card-top{display:flex;align-items:center;justify-content:space-between}
+    .hub-brand{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;font-size:21px;font-weight:900}
+    .hub-brand-dark{background:#edf0f5;color:#182235}.hub-brand-pink{background:#fff0f5;color:#d74780}.hub-brand-blue{background:#edf4ff;color:#2865c9}.hub-brand-red{background:#fff0ef;color:#e24740}.hub-brand-orange{background:#fff3e7;color:#d9782f}.hub-brand-yellow{background:#fff9d9;color:#927a00}
+    .hub-card-arrow{color:#9aa6b8}
+    .hub-platform-card h3{font-size:16px;font-weight:850;margin:17px 0 7px}
+    .hub-platform-card p{min-height:48px;color:#748198;font-size:11px;line-height:1.7;margin:0 0 14px}
+    .hub-platform-card>a{display:inline-flex;align-items:center;gap:7px;color:#426fe0;font-size:11px;font-weight:800}
+    .hub-empty{padding:22px;text-align:center;color:#748198;font-size:13px}
+    .hub-workspace{padding:12px 0 78px;background:#fff}
+    .hub-workspace-panel{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;padding:38px;border-radius:24px;background:linear-gradient(130deg,#edf3ff,#f5f1ff);border:1px solid #e4e9f8}
+    .hub-workspace-copy h2{max-width:390px}.hub-workspace-copy p{max-width:420px;margin-bottom:23px}
+    .hub-tool-links{display:grid;gap:9px}
+    .hub-tool-links>a{display:flex;align-items:center;gap:13px;padding:13px 14px;border:1px solid #e1e7f3;border-radius:13px;background:#ffffffc9;transition:transform .2s,border-color .2s}
+    .hub-tool-links>a:hover{transform:translateX(4px);border-color:#b8c9f5}
+    .hub-tool-links>a>span{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#edf2ff;color:#5277dc}
+    .hub-tool-links b,.hub-tool-links small{display:block}.hub-tool-links b{font-size:12px}.hub-tool-links small{font-size:10px;color:#8290a5;margin-top:3px}.hub-tool-links>a>svg{margin-left:auto;color:#8996aa}
+    .hub-note{padding:0 0 70px;background:white}.hub-note .container{border-top:1px solid #e8edf5;padding-top:26px}
+    .hub-note .container>div{display:flex;align-items:center;gap:10px}.hub-note svg{color:#5579e8}.hub-note h2{font-size:15px;font-weight:850}
+    .hub-note p{max-width:900px;margin:10px 0 0 31px;color:#7a879b;font-size:11px;line-height:1.9}
+    @keyframes hub-float{50%{transform:translate3d(0,22px,0) rotate(8deg)}}@keyframes hub-scroll{to{transform:translateX(-50%)}}@keyframes hub-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:760px){.hub-hero{padding-top:68px}.hub-hero-inner{padding-bottom:60px}.hub-section-head{align-items:stretch;flex-direction:column}.hub-search{width:100%}.hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-workspace-panel{grid-template-columns:1fr;padding:25px;gap:25px}.hub-platforms{padding:58px 0}.hub-workspace{padding-bottom:58px}}
+    @media(max-width:480px){.hub-grid{grid-template-columns:1fr}.hub-platform-card{min-height:0}.hub-platform-card p{min-height:0}.hub-trust{gap:12px}.hub-hero h1{font-size:46px}}
+    @media(prefers-reduced-motion:reduce){.hub-glow,.hub-marquee div,.hub-platform-card{animation:none!important}.hub-primary,.hub-secondary,.hub-platform-card,.hub-tool-links>a{transition:none!important}}
+  </style>
+  <script>
+    const search = document.querySelector<HTMLInputElement>("#platform-search");
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".hub-platform-card"));
+    const empty = document.querySelector<HTMLElement>("#platform-empty");
+    search?.addEventListener("input", () => {
+      const term = search.value.trim().toLowerCase();
+      let visible = 0;
+      for (const card of cards) {
+        const match = (card.dataset.platform ?? "").includes(term);
+        card.hidden = !match;
+        if (match) visible++;
+      }
+      if (empty) empty.hidden = visible > 0;
+    });
+  </script>
+</SiteLayout>
