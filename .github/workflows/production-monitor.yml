@@ -1,0 +1,64 @@
+name: Toolora Production Health Monitor
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: toolora-production-health
+  cancel-in-progress: true
+
+jobs:
+  production-health:
+    name: Check live site, APIs and all catalog routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Run production smoke checks
+        id: smoke
+        env:
+          TOOLORA_BASE_URL: https://toolora.gettoolora.workers.dev
+        run: node scripts/smoke-production.mjs
+
+      - name: Open or update an incident issue when checks fail
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="[Monitor] Toolora production health check failed"
+          issue="$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')"
+          body="Automated production monitoring detected a failure.\n\nRun: $RUN_URL\n\nReview the failed step and Cloudflare deployment status. This issue is updated automatically by the monitor."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Close the monitoring incident after recovery
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="[Monitor] Toolora production health check failed"
+          issue="$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Production smoke checks passed again. Recovery verified by: $RUN_URL"
+            gh issue close "$issue" --reason completed
+          fi
